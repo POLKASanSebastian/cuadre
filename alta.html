@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crea tu cuenta · Cuadre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Hanken+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--wine:#14636D;--wine2:#0B3A40;--mus:#FFC600;--paper:#FBF8F0;--ink:#333;--title:#202427;--muted:#6B6F72;--line:#E3E6E7;--bad:#B0372A;--ok:#1D7A5F}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--wine);color:var(--ink);font:17px/1.55 "Hanken Grotesk","Helvetica Neue",system-ui,sans-serif;display:flex;flex-direction:column}
+.persiana{height:56px;background:repeating-linear-gradient(#6b6e70 0 9px,#4f5254 9px 12px);box-shadow:0 6px 0 #3b3d3f}
+.top{padding:22px max(5vw,16px);display:flex;justify-content:space-between;align-items:center;color:#fff}
+.marca{font:800 22px Fraunces,Georgia,serif;color:#fff;text-decoration:none;display:flex;gap:8px;align-items:center}
+.marca i{font-style:normal;background:var(--mus);color:#202427;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 14px "Hanken Grotesk",sans-serif}
+.top a.v{color:#fff;font-size:15px}
+main{flex:1;display:grid;place-items:start center;padding:10px 16px 50px}
+.ticket{width:100%;max-width:460px;background:var(--paper);border-radius:6px;padding:30px 26px 28px;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative}
+.ticket::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:radial-gradient(circle at 8px 0,var(--paper) 7px,transparent 7.5px) 0 0/16px 10px repeat-x}
+h1{font:700 clamp(30px,7vw,38px)/1.05 Fraunces,Georgia,serif;color:var(--title);margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 22px;font-size:16px}
+label{display:block;font-weight:700;font-size:15px;margin:14px 0 6px;color:var(--title)}
+input,select{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+input:focus,select:focus{outline:none;border-color:var(--wine);box-shadow:0 0 0 3px rgba(20,99,109,.18)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--muted);margin-top:18px}
+.check input{width:20px;min-height:20px;height:20px;margin-top:2px;flex:none}
+button{width:100%;margin-top:22px;font:700 18px "Hanken Grotesk",sans-serif;background:var(--mus);color:#202427;border:0;border-radius:12px;min-height:54px;cursor:pointer;box-shadow:0 4px 0 #C99B00}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #C99B00}
+button[disabled]{opacity:.6;cursor:wait}
+.nota{font-size:13px;color:var(--muted);text-align:center;margin:14px 0 0}
+.err{color:var(--bad);font-size:15px;margin:12px 0 0;display:none}
+.hecho{display:none;text-align:center}
+.hecho .ok{width:64px;height:64px;border-radius:50%;background:#E1F3EC;color:var(--ok);display:grid;place-items:center;font-size:34px;margin:0 auto 14px}
+.hp{position:absolute;left:-9999px}
+@media(max-width:420px){.dos{grid-template-columns:1fr}}
+</style>
+</head><body>
+<div class="persiana" aria-hidden="true"></div>
+<header class="top"><a class="marca" href="./"><i>€</i>Cuadre</a><a class="v" href="./">← Volver</a></header>
+<main>
+ <div class="ticket">
+  <form id="f" novalidate>
+   <h1>Crea tu cuenta</h1>
+   <p class="sub">14 días gratis, sin tarjeta. Te activamos la cuenta y te escribimos para tu primer cierre.</p>
+   <label for="nombre">Tu nombre</label>
+   <input id="nombre" name="nombre" autocomplete="name" required>
+   <label for="bar">Nombre del bar o restaurante</label>
+   <input id="bar" name="bar" autocomplete="organization" required>
+   <div class="dos">
+    <div><label for="ciudad">Ciudad</label><input id="ciudad" name="ciudad" autocomplete="address-level2"></div>
+    <div><label for="cajas">Cajas</label><select id="cajas" name="cajas"><option>1</option><option>2</option><option>3 o más</option></select></div>
+   </div>
+   <label for="email">Email</label>
+   <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+   <label for="tel">Móvil (WhatsApp)</label>
+   <input id="tel" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required>
+   <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <label class="check"><input type="checkbox" id="acepto" required> Acepto que Cuadre use estos datos para darme de alta y contactarme.</label>
+   <p class="err" id="err"></p>
+   <button id="b" type="submit">Crear mi cuenta gratis</button>
+   <p class="nota">Sin permanencia. Puedes darte de baja cuando quieras.</p>
+  </form>
+  <div class="hecho" id="hecho">
+   <div class="ok">✓</div>
+   <h1>¡Listo!</h1>
+   <p class="sub">Hemos recibido tu alta. En menos de 24 horas te escribimos por WhatsApp o email con tu acceso a Cuadre.</p>
+   <a class="marca" style="color:var(--wine);justify-content:center" href="./">Volver a la web</a>
+  </div>
+ </div>
+</main>
+<script>
+(function(){
+var f=document.getElementById('f'),b=document.getElementById('b'),err=document.getElementById('err');
+function fallo(t){err.textContent=t;err.style.display='block'}
+f.addEventListener('submit',function(e){
+ e.preventDefault();err.style.display='none';
+ var v=function(id){return document.getElementById(id).value.trim()};
+ if(!v('nombre')||!v('bar')){return fallo('Pon tu nombre y el de tu bar.')}
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))){return fallo('Revisa el email.')}
+ if(v('tel').replace(/\D/g,'').length<9){return fallo('Revisa el móvil.')}
+ if(!document.getElementById('acepto').checked){return fallo('Marca la casilla para continuar.')}
+ b.disabled=true;b.textContent='Enviando…';
+ var d=new FormData(f);d.append('_subject','Nueva alta en Cuadre: '+v('bar'));d.append('_template','table');d.append('_captcha','false');
+ fetch('https://formsubmit.co/ajax/F.lizarraga@recobe.es',{method:'POST',headers:{Accept:'application/json'},body:d})
+  .then(function(r){return r.json().then(function(j){if(!r.ok||String(j.success)==='false')throw 0})})
+  .then(function(){f.style.display='none';document.getElementById('hecho').style.display='block';window.scrollTo(0,0)})
+  .catch(function(){b.disabled=false;b.textContent='Crear mi cuenta gratis';fallo('No se ha podido enviar. Inténtalo otra vez en un momento.')});
+});
+})();
+</script>
+</body></html>
