@@ -369,6 +369,9 @@ function crearApp() {
 
   /* ---------- páginas ---------- */
   const PUB = path.join(__dirname, 'publico');
+  app.get('/privacidad', (req, res) => res.sendFile(path.join(PUB, 'privacidad.html')));
+  app.get('/condiciones', (req, res) => res.sendFile(path.join(PUB, 'condiciones.html')));
+  app.use('/fuentes', express.static(path.join(__dirname, '..', 'fuentes'), { maxAge: '30d' }));
   app.get('/admin', (req, res) => { res.set('X-Robots-Tag', 'noindex'); res.sendFile(path.join(PUB, 'admin.html')); });
   app.get('/app', (req, res) => (quien(req) ? res.sendFile(path.join(PUB, 'app.html')) : res.redirect('/entrar')));
   app.get('/entrar', (req, res) => (quien(req) ? res.redirect('/app') : res.sendFile(path.join(PUB, 'entrar.html'))));
