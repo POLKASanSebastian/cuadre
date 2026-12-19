@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entrar · Cuadre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Hanken+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos.css">
+</head><body class="portada">
+<div class="persiana" aria-hidden="true"></div>
+<header class="top"><a class="marca" href="/"><i>€</i>Cuadre</a><a class="v" href="/alta">Crear cuenta</a></header>
+<main>
+ <div class="ticket">
+  <form id="f" novalidate>
+   <h1>Entrar</h1>
+   <p class="sub">Para hacer el cierre de hoy.</p>
+   <label for="email">Email</label>
+   <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+   <label for="clave">Contraseña</label>
+   <input id="clave" name="clave" type="password" autocomplete="current-password" required>
+   <p class="err" id="err" role="alert"></p>
+   <button class="btn" id="b" type="submit">Entrar</button>
+   <p class="nota">¿Has olvidado la contraseña? Escríbenos por WhatsApp y te la cambiamos.</p>
+  </form>
+ </div>
+</main>
+<script>
+(function(){
+const f=document.getElementById('f'),b=document.getElementById('b'),err=document.getElementById('err');
+f.addEventListener('submit',async e=>{
+ e.preventDefault();err.style.display='none';b.disabled=true;
+ try{
+  const r=await fetch('/api/entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'No se ha podido entrar.');
+  location.href='/app';
+ }catch(x){b.disabled=false;err.textContent=x.message;err.style.display='block'}
+});
+})();
+</script>
+</body></html>

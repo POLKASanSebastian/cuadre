@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crea tu cuenta · Cuadre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Hanken+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos.css">
+</head><body class="portada">
+<div class="persiana" aria-hidden="true"></div>
+<header class="top"><a class="marca" href="/"><i>€</i>Cuadre</a><a class="v" href="/entrar">Ya tengo cuenta</a></header>
+<main>
+ <div class="ticket">
+  <form id="f" novalidate>
+   <h1>Crea tu cuenta</h1>
+   <p class="sub">14 días gratis, sin tarjeta. Al terminar el alta entras directamente y puedes hacer el cierre de esta noche.</p>
+   <label for="nombre">Tu nombre</label>
+   <input id="nombre" name="nombre" autocomplete="name" required>
+   <label for="bar">Nombre del bar o restaurante</label>
+   <input id="bar" name="bar" autocomplete="organization" required>
+   <div class="dos">
+    <div><label for="ciudad">Ciudad</label><input id="ciudad" name="ciudad" autocomplete="address-level2"></div>
+    <div><label for="cajas">Cajas</label><select id="cajas" name="cajas"><option>1</option><option>2</option><option>3 o más</option></select></div>
+   </div>
+   <label for="email">Email</label>
+   <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+   <label for="telefono">Móvil (WhatsApp)</label>
+   <input id="telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required>
+   <label for="clave">Contraseña</label>
+   <input id="clave" name="clave" type="password" autocomplete="new-password" minlength="8" required>
+   <p class="hint">Mínimo 8 caracteres.</p>
+   <input class="hp" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <label class="check"><input type="checkbox" id="acepto" name="acepto"> Acepto que Cuadre guarde estos datos para darme la cuenta y escribirme sobre ella.</label>
+   <p class="err" id="err" role="alert"></p>
+   <button class="btn" id="b" type="submit">Crear mi cuenta gratis</button>
+   <p class="nota">Sin permanencia. Al acabar la prueba eliges si sigues: 9,90 €/mes o 99 €/año.</p>
+  </form>
+ </div>
+</main>
+<script>
+(function(){
+const f=document.getElementById('f'),b=document.getElementById('b'),err=document.getElementById('err');
+const fallo=t=>{err.textContent=t;err.style.display='block'};
+f.addEventListener('submit',async e=>{
+ e.preventDefault();err.style.display='none';
+ const d=Object.fromEntries(new FormData(f));d.acepto=document.getElementById('acepto').checked;
+ if(!d.nombre.trim()||!d.bar.trim())return fallo('Pon tu nombre y el de tu bar.');
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim()))return fallo('Revisa el email.');
+ if(d.telefono.replace(/\D/g,'').length<9)return fallo('Revisa el móvil.');
+ if(d.clave.length<8)return fallo('La contraseña tiene que tener al menos 8 caracteres.');
+ if(!d.acepto)return fallo('Marca la casilla para continuar.');
+ b.disabled=true;b.textContent='Creando tu cuenta…';
+ try{
+  const r=await fetch('/api/alta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'No se ha podido crear la cuenta.');
+  location.href='/app?bienvenida=1';
+ }catch(x){b.disabled=false;b.textContent='Crear mi cuenta gratis';fallo(x.message)}
+});
+})();
+</script>
+</body></html>

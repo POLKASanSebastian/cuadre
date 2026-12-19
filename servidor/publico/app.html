@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14636D">
+<title>Cierre de caja · Cuadre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Hanken+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos.css">
+</head><body>
+<header class="barra"><div><a class="marca" href="/app"><i>€</i>Cuadre</a><div class="bar-n" id="bar-n"></div></div><button id="salir" type="button">Salir</button></header>
+<div id="aviso"></div>
+<nav class="tabs" role="tablist">
+ <button role="tab" aria-selected="true" data-v="cierre">Cierre de hoy</button>
+ <button role="tab" aria-selected="false" data-v="mes">El mes</button>
+ <button role="tab" aria-selected="false" data-v="cuenta">Mi cuenta</button>
+</nav>
+
+<section class="vista" id="v-cierre">
+ <div class="card">
+  <h3><span class="paso-n">1</span>La Z del día</h3>
+  <div class="dos">
+   <div><label for="fecha">Día</label><input id="fecha" type="date"></div>
+   <div><label for="quien">Quién cierra</label><input id="quien" autocomplete="off"></div>
+  </div>
+  <div class="dos">
+   <div><label for="zt">Ventas totales (Z)</label><input id="zt" inputmode="decimal" placeholder="0,00"></div>
+   <div><label for="zk">Cobrado con tarjeta</label><input id="zk" inputmode="decimal" placeholder="0,00"></div>
+  </div>
+  <label for="fondo">Fondo de caja con el que abriste</label><input id="fondo" inputmode="decimal" placeholder="0,00">
+ </div>
+
+ <div class="card">
+  <h3><span class="paso-n">2</span>Lo que ha salido de caja</h3>
+  <p class="hint">Pan, hielo, un adelanto… Lo que pagaste en efectivo.</p>
+  <div id="gastos"></div>
+  <form class="fila-g" id="f-gasto">
+   <select id="g-tipo" aria-label="Tipo"><option value="prov">Proveedor</option><option value="rrhh">Personal</option><option value="otro">Otro</option></select>
+   <input id="g-quien" placeholder="Panadería" aria-label="A quién">
+   <input id="g-imp" inputmode="decimal" placeholder="€" aria-label="Importe">
+   <button class="btn sec chico" type="submit" style="grid-column:1/-1">Añadir gasto</button>
+  </form>
+ </div>
+
+ <div class="card">
+  <h3><span class="paso-n">3</span>Cuenta las monedas con voz</h3>
+  <p class="hint">Pulsa y di, por ejemplo: «doce de veinte, cuatro de cincuenta, ocho de cincuenta céntimos».</p>
+  <button class="mic" id="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="mic-t">Pulsa y cuenta en voz alta</span></button>
+  <p class="oido" id="oido"></p>
+  <div class="dicta"><input id="dicta" placeholder="O escríbelo: 12 de 20, 4 de 50…" aria-label="Escribe el recuento"><button class="btn sec chico" id="dicta-ok" type="button">Añadir</button></div>
+  <div class="dens" id="dens"></div>
+ </div>
+
+ <div class="card">
+  <h3>¿Cuadra?</h3>
+  <div class="cuentas">
+   <div><span>Fondo + efectivo de la Z</span><b id="c-ent"></b></div>
+   <div><span>Salidas de caja</span><b id="c-sal"></b></div>
+   <div><span>Tendría que haber</span><b id="c-esp"></b></div>
+   <div><span>Has contado</span><b id="c-cont"></b></div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+  <div class="dos" style="margin-top:6px">
+   <div><label for="ffin">Dejas de fondo para mañana</label><input id="ffin" inputmode="decimal" placeholder="0,00"></div>
+   <div><label>Te llevas</label><div style="font:800 24px Fraunces,Georgia,serif;padding-top:8px" id="retira">0,00 €</div></div>
+  </div>
+  <label for="nota">Nota (opcional)</label><input id="nota" placeholder="Ej.: faltan 5 €, se dio mal un cambio">
+ </div>
+</section>
+
+<section class="vista" id="v-mes" hidden>
+ <div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="mes-t">Este mes</h3><input type="month" id="mes" style="width:auto"></div>
+  <div class="res" id="mes-res" style="margin-top:10px"></div>
+ </div>
+ <div class="card"><h3>Por quién cierra</h3><table><thead><tr><th>Quién</th><th class="n">Cierres</th><th class="n">Cuadrados</th><th class="n">Descuadre</th></tr></thead><tbody id="mes-p"></tbody></table></div>
+ <div class="card"><h3>Día a día</h3><table><thead><tr><th>Día</th><th>Quién</th><th class="n">Ventas</th><th class="n">Gastos</th><th class="n">Descuadre</th></tr></thead><tbody id="mes-d"></tbody></table></div>
+</section>
+
+<section class="vista" id="v-cuenta" hidden>
+ <div class="card"><h3 id="cu-bar"></h3><p class="hint" id="cu-yo"></p><p id="cu-estado" style="margin:10px 0 0"></p></div>
+ <div class="card" id="cu-planes">
+  <h3>Elige tu plan</h3>
+  <p class="hint">Pago con tarjeta seguro con Stripe. Cancelas cuando quieras.</p>
+  <div class="planes">
+   <div class="plan"><span>Mensual</span><b>9,90 €</b><span class="hint">al mes</span><button class="btn verde" data-plan="mes" type="button">Pagar mensual</button></div>
+   <div class="plan dest"><span>Anual · 2 meses gratis</span><b>99 €</b><span class="hint">al año</span><button class="btn" data-plan="ano" type="button">Pagar anual</button></div>
+  </div>
+ </div>
+ <div class="card" id="cu-gestion" hidden><h3>Tu suscripción</h3><p class="hint">Cambia la tarjeta, descarga facturas o cancela.</p><button class="btn sec" id="portal" type="button">Gestionar pago y facturas</button></div>
+</section>
+
+<div class="fijo" id="fijo"><button class="btn" id="guardar" type="button">Guardar el cierre</button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const eur=n=>(Math.round(n*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'})+' €';
+const num=v=>{let s=String(v??'').trim();if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
+async function api(url,cuerpo){
+ const r=await fetch(url,cuerpo?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpo)}:{});
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401){location.href='/entrar';throw new Error('sesion')}
+ if(!r.ok){const e=new Error(j.error||'Algo ha fallado.');e.pago=j.pago;throw e}
+ return j;
+}
+
+/* ---------- estado ---------- */
+let YO=null;
+const DEN=[50,20,10,5,2,1,0.5,0.2,0.1,0.05];
+const cnt={};DEN.forEach(v=>cnt[v]=0);
+let gastos=[];
+
+/* ---------- pestañas ---------- */
+function ver(v){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['cierre','mes','cuenta'].forEach(x=>$('v-'+x).hidden=x!==v);$('fijo').style.display=v==='cierre'?'':'none';if(v==='mes')cargarMes();window.scrollTo(0,0)}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ver(b.dataset.v)});
+
+/* ---------- recuento ---------- */
+const denTxt=v=>v>=1?(v+' €'):(Math.round(v*100)+' cts');
+function drawDens(hit){$('dens').innerHTML=DEN.map(v=>`<div class="den${hit===v?' hit':''}"><span>${denTxt(v)}</span><div class="q"><button type="button" data-v="${v}" data-s="-1" aria-label="Quitar ${denTxt(v)}">−</button><output>${cnt[v]}</output><button type="button" data-v="${v}" data-s="1" aria-label="Añadir ${denTxt(v)}">+</button></div></div>`).join('')}
+$('dens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;cnt[v]=Math.max(0,cnt[v]+ +b.dataset.s);drawDens();calc()});
+
+// De palabras a número: «treinta y cinco» -> 35
+const UNI={cero:0,un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintiuna:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,cien:100,ciento:100,doscientos:200,quinientos:500};
+const DEC={treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function palabrasANum(t){
+ // une «treinta y cinco» antes de separar por «y»
+ t=t.replace(new RegExp(`\\b(${Object.keys(DEC).join('|')}) y (${Object.keys(UNI).join('|')})\\b`,'g'),(m,a,b)=>String(DEC[a]+UNI[b]));
+ return t.replace(/\b[a-z]+\b/g,w=>w in UNI?String(UNI[w]):w in DEC?String(DEC[w]):w);
+}
+function leer(frase){
+ let t=palabrasANum(norm(frase));
+ t=t.replace(/centimos?|cts|cent\b/g,' cts ').replace(/euros?|€/g,' ').replace(/monedas?|billetes?/g,' ').replace(/(\d),(\d)/g,'$1.$2');
+ const hechos=[];
+ for(const p of t.split(/,|\by\b|;|\.(?!\d)|\n/)){
+  const m=p.trim().replace(/\s+/g,' ').match(/(\d+(?:\.\d+)?) de (\d+(?:\.\d+)?)( cts)?/);if(!m)continue;
+  const q=Math.floor(+m[1]);let v=+m[2];if(m[3])v=v/100;
+  v=Math.round(v*100)/100;
+  if(isFinite(q)&&DEN.includes(v)){cnt[v]=q;hechos.push(v)}
+ }
+ return hechos;
+}
+$('dicta-ok').addEventListener('click',()=>{const t=$('dicta').value;if(!t.trim())return;const h=leer(t);$('oido').textContent='«'+t+'»'+(h.length?'':' — no lo he entendido');$('dicta').value='';drawDens(h.at(-1));calc()});
+$('dicta').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dicta-ok').click()}});
+
+// Voz: reconocimiento del navegador (Chrome, Safari en iPhone)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,escuchando=false,dicho=[];
+function pararMic(){escuchando=false;$('mic').classList.remove('on');$('mic-t').textContent='Pulsa y cuenta en voz alta';try{rec&&rec.stop()}catch{}}
+$('mic').addEventListener('click',()=>{
+ if(!SR){toast('Tu navegador no deja usar la voz. Escríbelo debajo.');$('dicta').focus();return}
+ if(escuchando)return pararMic();
+ rec=new SR();rec.lang='es-ES';rec.continuous=true;rec.interimResults=false;dicho=[];
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal)continue;const t=e.results[i][0].transcript;dicho.push(t.trim());$('oido').textContent='«'+dicho.join(', ')+'»';const h=leer(t);drawDens(h.at(-1));calc()}};
+ rec.onerror=e=>{if(e.error==='not-allowed')toast('Da permiso al micrófono para contar con la voz.');pararMic()};
+ rec.onend=()=>{if(escuchando){try{rec.start()}catch{pararMic()}}};
+ try{rec.start();escuchando=true;$('mic').classList.add('on');$('mic-t').textContent='Te escucho… pulsa para terminar'}catch{toast('No se ha podido abrir el micrófono.')}
+});
+
+/* ---------- gastos ---------- */
+const totG=()=>gastos.reduce((a,g)=>a+g.imp,0);
+const TIPO={prov:'Proveedor',rrhh:'Personal',otro:'Otro'};
+function drawGastos(){$('gastos').innerHTML=gastos.length?gastos.map((g,i)=>`<div class="gasto"><span>${esc(g.quien)}<em>${TIPO[g.tipo]}</em></span><b>${eur(g.imp)}</b><button class="x" type="button" data-i="${i}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">Hoy no ha salido nada.</p>'}
+$('gastos').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;gastos.splice(+b.dataset.i,1);drawGastos();calc()});
+$('f-gasto').addEventListener('submit',e=>{e.preventDefault();const imp=num($('g-imp').value);if(imp<=0){toast('Pon el importe.');return}gastos.push({tipo:$('g-tipo').value,quien:$('g-quien').value.trim()||TIPO[$('g-tipo').value],imp});$('g-imp').value='';$('g-quien').value='';drawGastos();calc()});
+
+/* ---------- cálculo ---------- */
+function calc(){
+ const ent=num($('fondo').value)+num($('zt').value)-num($('zk').value);
+ const esperado=ent-totG();
+ const contado=DEN.reduce((a,v)=>a+v*cnt[v],0);
+ const dif=Math.round((contado-esperado)*100)/100;
+ $('c-ent').textContent=eur(ent);$('c-sal').textContent='− '+eur(totG());$('c-esp').textContent=eur(esperado);$('c-cont').textContent=eur(contado);
+ const v=$('verdict');
+ if(contado===0){v.className='verdict';v.innerHTML='<span class="hint">Cuenta el dinero y te digo si cuadra.</span>'}
+ else if(Math.abs(dif)<0.01){v.className='verdict ok';v.innerHTML='<div>Cuadra. A casa.</div><div class="big">0,00 €</div>'}
+ else{v.className='verdict '+(dif<0?'bad':'ok');v.innerHTML=`<div>${dif<0?'Falta dinero':'Sobra dinero'}</div><div class="big">${dif<0?'−':'+'} ${eur(Math.abs(dif))}</div>`}
+ $('retira').textContent=eur(Math.max(0,contado-num($('ffin').value)));
+}
+['fondo','zt','zk','ffin'].forEach(id=>$(id).addEventListener('input',calc));
+
+/* ---------- guardar ---------- */
+$('guardar').addEventListener('click',async()=>{
+ if(!YO.acceso.puede){ver('cuenta');toast('Elige un plan para seguir cerrando caja.');return}
+ if(!num($('zt').value)&&!DEN.some(v=>cnt[v])){toast('Pon la Z o cuenta el dinero antes de guardar.');return}
+ const b=$('guardar');b.disabled=true;
+ try{
+  const rec={};DEN.forEach(v=>{if(cnt[v])rec[v]=cnt[v]});
+  const r=await api('/api/cierres',{fecha:$('fecha').value,quien:$('quien').value,fondo:num($('fondo').value),zTotal:num($('zt').value),zTarjeta:num($('zk').value),gastos,recuento:rec,fondoSiguiente:num($('ffin').value),nota:$('nota').value});
+  toast(Math.abs(r.descuadre)<0.01?'Cierre guardado. Cuadra.':'Cierre guardado. '+(r.descuadre<0?'Faltan ':'Sobran ')+eur(Math.abs(r.descuadre)));
+ }catch(e){if(e.pago){await cargarYo();ver('cuenta')}toast(e.message)}
+ finally{b.disabled=false}
+});
+
+/* ---------- el mes ---------- */
+async function cargarMes(){
+ const j=await api('/api/cierres?mes='+encodeURIComponent($('mes').value));
+ const s=j.resumen;const cls=x=>Math.abs(x)<0.01?'':x<0?'menos':'mas';const sig=x=>(x<0?'− ':x>0?'+ ':'')+eur(Math.abs(x));
+ $('mes-res').innerHTML=`<div><small>Cierres</small><b>${s.cierres}</b></div><div><small>Cuadrados</small><b>${s.cuadrados}</b></div><div><small>Descuadre del mes</small><b class="${cls(s.descuadre)}">${sig(s.descuadre)}</b></div><div><small>Salidas de caja</small><b>${eur(s.gastos)}</b></div>`;
+ $('mes-p').innerHTML=j.porPersona.length?j.porPersona.map(p=>`<tr><td>${esc(p.quien)}</td><td class="n">${p.cierres}</td><td class="n">${p.cuadrados}</td><td class="n ${cls(p.descuadre)}">${sig(p.descuadre)}</td></tr>`).join(''):'<tr><td colspan="4" class="hint">Aún no hay cierres este mes.</td></tr>';
+ $('mes-d').innerHTML=j.cierres.map(c=>`<tr><td>${c.fecha.slice(8)}/${c.fecha.slice(5,7)}</td><td>${esc(c.quien)}</td><td class="n">${eur(c.zTotal)}</td><td class="n">${eur(c.totalGastos)}</td><td class="n ${cls(c.descuadre)}">${sig(c.descuadre)}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">—</td></tr>';
+}
+$('mes').addEventListener('change',cargarMes);
+
+/* ---------- cuenta y pago ---------- */
+function pintarCuenta(){
+ const a=YO.acceso;
+ $('bar-n').textContent=YO.bar;$('cu-bar').textContent=YO.bar;$('cu-yo').textContent=YO.usuario.nombre+' · '+YO.usuario.email;
+ let est='',av='';
+ if(a.estado==='activa'){est=`<span class="chip activa">Plan ${a.plan==='ano'?'anual':'mensual'} activo</span>`+(a.pagadoHasta?` <span class="hint">hasta el ${new Date(a.pagadoHasta).toLocaleDateString('es-ES')}</span>`:'')}
+ else if(a.estado==='cortesia'){est='<span class="chip cortesia">Acceso gratuito</span>'}
+ else if(a.enPrueba){est=`<span class="chip prueba">Prueba gratis: te quedan ${a.diasPrueba} día${a.diasPrueba===1?'':'s'}</span>`;if(a.diasPrueba<=3)av=`<div class="aviso prueba"><span>Te quedan ${a.diasPrueba} día${a.diasPrueba===1?'':'s'} de prueba.</span><button class="btn chico" type="button" data-ir="cuenta">Elegir plan</button></div>`}
+ else{const t=a.motivo==='impago'?'No se ha podido cobrar la suscripción.':a.motivo==='cancelada'?'Tu suscripción está cancelada.':'Tu prueba de 14 días ha terminado.';est=`<span class="chip mal">${t}</span>`;av=`<div class="aviso mal"><span>${t} Tus cierres siguen guardados.</span><button class="btn chico" type="button" data-ir="cuenta">${a.motivo==='impago'?'Arreglar el pago':'Elegir plan'}</button></div>`}
+ $('cu-estado').innerHTML=est;$('aviso').innerHTML=av;
+ const pagando=a.estado==='activa'||a.estado==='impago';
+ $('cu-planes').hidden=pagando||a.estado==='cortesia';$('cu-gestion').hidden=!pagando&&a.estado!=='cancelada';
+}
+$('aviso').addEventListener('click',e=>{if(e.target.dataset.ir)ver(e.target.dataset.ir)});
+$('cu-planes').addEventListener('click',async e=>{const b=e.target.closest('button[data-plan]');if(!b)return;b.disabled=true;try{const j=await api('/api/pago',{plan:b.dataset.plan});location.href=j.url}catch(x){toast(x.message);b.disabled=false}});
+$('portal').addEventListener('click',async()=>{try{const j=await api('/api/portal',{});location.href=j.url}catch(x){toast(x.message)}});
+$('salir').addEventListener('click',async()=>{await fetch('/api/salir',{method:'POST'});location.href='/entrar'});
+
+async function cargarYo(){YO=await api('/api/yo');pintarCuenta()}
+
+/* ---------- arranque ---------- */
+(async()=>{
+ await cargarYo();
+ $('fecha').value=YO.hoy;$('fecha').max=YO.hoy;$('mes').value=YO.hoy.slice(0,7);
+ $('quien').value=YO.usuario.nombre;
+ if(YO.fondoSugerido!=null){$('fondo').value=String(YO.fondoSugerido).replace('.',',');$('ffin').value=String(YO.fondoSugerido).replace('.',',')}
+ drawDens();drawGastos();calc();
+ const p=new URLSearchParams(location.search);
+ if(p.get('bienvenida'))toast('¡Cuenta creada! Tienes 14 días gratis.');
+ if(p.get('pago')==='ok'){toast('Pago hecho. ¡Gracias!');setTimeout(cargarYo,2500);ver('cuenta')}
+ if(p.get('pago')==='no')toast('No se ha hecho el pago.');
+ if(p.toString())history.replaceState(null,'','/app');
+ if(!YO.acceso.puede)ver('cuenta');
+})();
+})();
+</script>
+</body></html>

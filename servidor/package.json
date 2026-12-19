@@ -1,0 +1,14 @@
+{
+  "name": "cuadre",
+  "version": "0.1.0",
+  "description": "Cuadre: cierre de caja hablando, con cuentas, prueba de 14 días y cobro con Stripe",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings --test --test-concurrency=1 tests/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": ">=22.5" },
+  "dependencies": { "express": "^5.1.0" }
+}
