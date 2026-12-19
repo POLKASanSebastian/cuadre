@@ -1,4 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script>
+(function(){var d=document.documentElement;d.classList.add('js');
+function go(){var a=document.querySelector('.abrir');if(!a||a.dataset.ok)return;a.dataset.ok=1;
+setTimeout(function(){a.classList.add('go');a.addEventListener('animationend',function(){a.classList.add('fin')});setTimeout(function(){a.classList.add('fin')},4000)},500)}
+if(document.readyState==='complete')go();else{window.addEventListener('load',go);setTimeout(go,3000)}})();
+</script>
+</head><body>
 <title>Cuadre de caja hablando</title>
 <meta name="claude:search" content="Página de presentación de una aplicación para que bares pequeños cuadren la caja cada noche desde el móvil contando el dinero en voz alta. Tiene una demo que funciona: fondo, Z, salidas de caja chica y recuento por billetes y monedas dictado, con el descuadre al momento. Estilo de barra de bar de noche, con ticket de caja y tarifas mensual y anual.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -208,7 +214,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 .abrir{position:fixed;inset:0;z-index:50;pointer-events:none;background:repeating-linear-gradient(#6b6e70 0 14px,#4f5254 14px 18px);box-shadow:0 10px 0 #3b3d3f,0 24px 40px rgba(0,0,0,.45);display:grid;place-items:center;transform:translateY(-100%);visibility:hidden}
 .abrir::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:#3b3d3f}
 .abrir span{font:800 clamp(40px,10vw,72px)/1 Fraunces,Georgia,serif;color:#e9ebec;text-shadow:0 2px 0 #3b3d3f;letter-spacing:.01em}
-@media(prefers-reduced-motion:no-preference){.abrir{visibility:visible;animation:abrir 1.5s cubic-bezier(.65,0,.25,1) .45s both}@keyframes abrir{0%{transform:translateY(0)}14%{transform:translateY(-3%)}22%{transform:translateY(-2%)}99%{visibility:visible}100%{transform:translateY(-100%);visibility:hidden}}}
+html.js .abrir{visibility:visible;transform:translateY(0)}html.js .abrir.go{animation:abrir 2.8s cubic-bezier(.65,0,.25,1) both}@keyframes abrir{0%{transform:translateY(0)}8%{transform:translateY(-4%)}14%{transform:translateY(-1.5%)}22%{transform:translateY(-6%)}30%{transform:translateY(-3%)}99%{visibility:visible}100%{transform:translateY(-100%);visibility:hidden}}html.js .abrir.fin{visibility:hidden;transform:translateY(-100%)}
 .faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"+";font:700 24px/1 "Hanken Grotesk",sans-serif;color:var(--acc);transition:transform 160ms cubic-bezier(.23,1,.32,1)}
