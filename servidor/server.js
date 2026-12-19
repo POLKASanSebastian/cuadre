@@ -21,17 +21,19 @@ const texto = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 const hoyISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date());
 
 /* ---------- contraseñas ---------- */
-function hashClave(c) {
+// scrypt asíncrono: no congela el servidor mientras comprueba contraseñas
+const scrypt = require('util').promisify(crypto.scrypt);
+async function hashClave(c) {
   const sal = crypto.randomBytes(12).toString('hex');
-  return sal + ':' + crypto.scryptSync(String(c), sal, 32).toString('hex');
+  return sal + ':' + (await scrypt(String(c), sal, 32)).toString('hex');
 }
-function claveOk(c, h) {
+async function claveOk(c, h) {
   const [sal, k] = String(h || '').split(':');
   if (!sal || !k) return false;
-  const a = crypto.scryptSync(String(c), sal, 32), b = Buffer.from(k, 'hex');
+  const a = await scrypt(String(c), sal, 32), b = Buffer.from(k, 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const HASH_FALSO = hashClave(token());
+const HASH_FALSO = 'f0f0f0f0f0f0f0f0f0f0f0f0:' + '00'.repeat(32);
 
 /* ---------- freno a los intentos (en memoria, 10 minutos) ---------- */
 const intentos = new Map();
@@ -107,7 +109,7 @@ function crearApp() {
 
   // El webhook de Stripe necesita el cuerpo tal cual para comprobar la firma: va antes de express.json
   app.post('/api/stripe/webhook', express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
-    const cuerpo = req.body.toString('utf8');
+    const cuerpo = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
     if (!stripe.firmaValida(cuerpo, req.get('stripe-signature'), process.env.STRIPE_WEBHOOK_SECRET)) return res.status(400).send('firma');
     let ev;
     try { ev = JSON.parse(cuerpo); } catch { return res.status(400).send('json'); }
@@ -116,6 +118,7 @@ function crearApp() {
       await tratarEvento(ev);
       res.json({ ok: true });
     } catch (e) {
+      datos.eventos.borrar(ev.id); // que Stripe lo pueda reintentar
       console.error('webhook', ev.type, e.message);
       res.status(500).json({ error: 'webhook' });
     }
@@ -125,7 +128,7 @@ function crearApp() {
 
   app.get('/api/salud', (req, res) => res.json({ ok: true, stripe: stripe.configurado() }));
 
-  app.post('/api/alta', (req, res) => {
+  app.post('/api/alta', async (req, res) => {
     const b = req.body || {};
     const ip = req.ip;
     if (frenado('alta:' + ip, 10)) return res.status(429).json({ error: 'Demasiadas altas seguidas. Prueba en unos minutos.' });
@@ -140,9 +143,11 @@ function crearApp() {
     if (!b.acepto) return res.status(400).json({ error: 'Acepta las condiciones para continuar.' });
     if (datos.usuarios.porEmail(email)) return res.status(409).json({ error: 'Ya hay una cuenta con ese email. Entra con tu contraseña.' });
     apuntar('alta:' + ip);
+    const h = await hashClave(clave);
+    if (datos.usuarios.porEmail(email)) return res.status(409).json({ error: 'Ya hay una cuenta con ese email. Entra con tu contraseña.' });
     const usuarioId = datos.transaccion(() => {
       const cuentaId = datos.cuentas.crear({ bar, ciudad, cajas, telefono, diasPrueba: DIAS_PRUEBA });
-      return datos.usuarios.crear({ cuentaId, nombre, email, clave: hashClave(clave) });
+      return datos.usuarios.crear({ cuentaId, nombre, email, clave: h });
     });
     abrirSesion(req, res, usuarioId);
     console.log('alta', bar, ciudad || '');
@@ -154,7 +159,7 @@ function crearApp() {
     const clave = String(req.body?.clave ?? '');
     if (frenado('e:' + email, 5) || frenado('ip:' + req.ip, 20)) return res.status(429).json({ error: 'Demasiados intentos. Espera 10 minutos.' });
     const u = datos.usuarios.porEmail(email);
-    const ok = claveOk(clave, u ? u.clave : HASH_FALSO) && !!u;
+    const ok = (await claveOk(clave, u ? u.clave : HASH_FALSO)) && !!u;
     if (!ok) {
       apuntar('e:' + email); apuntar('ip:' + req.ip);
       await new Promise((r) => setTimeout(r, 300));
@@ -189,7 +194,7 @@ function crearApp() {
     const hoy = hoyISO();
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy;
     const dias = (Date.parse(hoy) - Date.parse(fecha)) / 86400e3;
-    if (dias < 0 || dias > 7) return res.status(400).json({ error: 'Solo se puede cerrar hoy o uno de los últimos 7 días.' });
+    if (!Number.isFinite(dias) || dias < 0 || dias > 7 || new Date(fecha + 'T00:00:00Z').toISOString().slice(0, 10) !== fecha) return res.status(400).json({ error: 'Solo se puede cerrar hoy o uno de los últimos 7 días.' });
     const gastos = (Array.isArray(b.gastos) ? b.gastos : []).slice(0, 60)
       .map((g) => ({ tipo: ['prov', 'rrhh', 'otro'].includes(g?.tipo) ? g.tipo : 'otro', quien: texto(g?.quien, 60) || 'Gasto', imp: r2(Math.max(0, num(g?.imp))), nota: texto(g?.nota, 120) }))
       .filter((g) => g.imp > 0);
@@ -241,15 +246,20 @@ function crearApp() {
   /* ---------- cobro ---------- */
   app.post('/api/pago', necesitaSesion, async (req, res) => {
     if (!stripe.configurado()) return res.status(503).json({ error: 'El pago con tarjeta aún no está activado. Escríbenos y te damos acceso.' });
+    if (['activa', 'impago'].includes(req.c.estado) && req.c.stripe_sub) return res.status(409).json({ error: 'Ya tienes una suscripción. Gestiónala desde «Gestionar pago y facturas».' });
     const plan = req.body?.plan === 'ano' ? 'ano' : 'mes';
     try {
       let cliente = req.c.stripe_cliente;
       if (!cliente) {
         cliente = (await stripe.crearCliente({ email: req.u.email, nombre: req.c.bar, cuentaId: req.c.id })).id;
         datos.cuentas.ponerCliente(req.c.id, cliente);
+        cliente = datos.cuentas.ver(req.c.id).stripe_cliente; // si otro clic se adelantó, se usa el suyo
       }
       const base = urlBase(req);
-      const s = await stripe.crearCheckout({ cliente, cuentaId: req.c.id, plan, urlOk: base + '/app?pago=ok', urlCancelar: base + '/app?pago=no' });
+      const a = acceso(req.c);
+      const finPrueba = Math.floor(Date.parse(req.c.prueba_hasta) / 1000);
+      const trialEnd = a.enPrueba && finPrueba - Date.now() / 1000 > 49 * 3600 ? finPrueba : undefined; // Stripe pide 48 h mínimo
+      const s = await stripe.crearCheckout({ cliente, cuentaId: req.c.id, plan, trialEnd, urlOk: base + '/app?pago=ok', urlCancelar: base + '/app?pago=no' });
       res.json({ url: s.url });
     } catch (e) {
       console.error('pago', e.message);
@@ -327,7 +337,7 @@ function crearApp() {
     });
   });
 
-  app.post('/api/admin/cuentas/:id', soloAdmin, (req, res) => {
+  app.post('/api/admin/cuentas/:id', soloAdmin, async (req, res) => {
     const id = Number(req.params.id);
     const c = datos.cuentas.ver(id);
     if (!c) return res.status(404).json({ error: 'No existe esa cuenta.' });
@@ -348,7 +358,7 @@ function crearApp() {
       if (nueva.length < 8) return res.status(400).json({ error: 'La contraseña nueva necesita 8 caracteres o más.' });
       const u = datos.usuarios.dueno(id);
       if (!u) return res.status(404).json({ error: 'Esa cuenta no tiene dueño.' });
-      datos.usuarios.ponerClave(u.id, hashClave(nueva));
+      datos.usuarios.ponerClave(u.id, await hashClave(nueva));
       datos.sesiones.deUsuario(u.id); // le saca de los móviles donde estaba dentro
     } else if (b.accion === 'nota') {
       datos.cuentas.ponerNota(id, texto(b.nota, 500));
@@ -385,7 +395,8 @@ async function tratarEvento(ev) {
     const sub = await stripe.verSuscripcion(o.subscription);
     aplicarSuscripcion(sub, o.client_reference_id || o.metadata?.cuenta_id);
   } else if (ev.type.startsWith('customer.subscription.')) {
-    aplicarSuscripcion(o);
+    // no nos fiamos del orden de llegada: pedimos a Stripe cómo está ahora
+    aplicarSuscripcion(await stripe.verSuscripcion(o.id), o.metadata?.cuenta_id);
   } else if (ev.type === 'invoice.payment_failed' && o.subscription) {
     const sub = await stripe.verSuscripcion(o.subscription);
     aplicarSuscripcion(sub);
@@ -394,12 +405,21 @@ async function tratarEvento(ev) {
 function aplicarSuscripcion(sub, cuentaIdPista) {
   const cuenta = datos.cuentas.porCliente(sub.customer) || (cuentaIdPista && datos.cuentas.ver(Number(cuentaIdPista))) || (sub.metadata?.cuenta_id && datos.cuentas.ver(Number(sub.metadata.cuenta_id)));
   if (!cuenta) { console.error('suscripción sin cuenta', sub.id); return; }
+  // solo suscripciones de Cuadre (en la misma cuenta de Stripe puede haber otras apps)
+  const precio = sub.items?.data?.[0]?.price?.id;
+  const precios = [process.env.STRIPE_PRECIO_MES, process.env.STRIPE_PRECIO_ANO];
+  if (precio && !precios.includes(precio)) return;
+  const estado = stripe.estadoDe(sub);
+  if (!estado) return;
+  // un evento de una suscripción antigua no pisa a la que está en vigor
+  if (cuenta.stripe_sub && cuenta.stripe_sub !== sub.id && estado !== 'activa') return;
   if (!cuenta.stripe_cliente && sub.customer) datos.cuentas.ponerCliente(cuenta.id, sub.customer);
   const fin = sub.current_period_end || sub.items?.data?.[0]?.current_period_end;
+  const plan = precio === process.env.STRIPE_PRECIO_ANO ? 'ano' : precio === process.env.STRIPE_PRECIO_MES ? 'mes' : sub.metadata?.plan || null;
   datos.cuentas.ponerSuscripcion(cuenta.id, {
     sub: sub.id,
-    estado: stripe.estadoDe(sub),
-    plan: sub.metadata?.plan || null,
+    estado,
+    plan,
     pagadoHasta: fin ? new Date(fin * 1000).toISOString() : null,
   });
 }

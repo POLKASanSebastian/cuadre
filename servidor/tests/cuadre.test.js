@@ -149,11 +149,26 @@ test('pago con Stripe: abre el pago y al cobrar se activa la cuenta', async () =
 test('si deja de pagar, se corta', async () => {
   const c = cliente();
   await c('/api/entrar', { email: 'tono@bartono.es', clave: 'clave-segura-1' });
-  const ev = JSON.stringify({ id: 'evt_2', type: 'customer.subscription.updated', data: { object: { ...subFalsa, status: 'past_due' } } });
+  subFalsa = { ...subFalsa, status: 'past_due' };
+  const ev = JSON.stringify({ id: 'evt_2', type: 'customer.subscription.updated', data: { object: subFalsa } });
   await c('/api/stripe/webhook', ev, { 'stripe-signature': stripe.firmar(ev, 'whsec_prueba') });
   const yo = await c('/api/yo');
   assert.equal(yo.j.acceso.puede, false);
   assert.equal(yo.j.acceso.motivo, 'impago');
+});
+
+test('no deja pagar dos veces ni fechas raras', async () => {
+  const c = cliente();
+  await c('/api/entrar', { email: 'tono@bartono.es', clave: 'clave-segura-1' });
+  assert.equal((await c('/api/pago', { plan: 'mes' })).status, 409);
+  const id = datos.usuarios.porEmail('tono@bartono.es').cuenta_id;
+  datos.cuentas.ponerSuscripcion(id, { sub: 'sub_1', estado: 'activa', plan: 'ano', pagadoHasta: null });
+  for (const fecha of ['2026-13-01', '2026-02-31', '1999-01-01']) assert.equal((await c('/api/cierres', { fecha, zTotal: 1 })).status, 400, fecha);
+  // un pago que no llegó a empezar no cambia nada
+  subFalsa = { id: 'sub_9', customer: 'cus_1', status: 'incomplete_expired', metadata: {} };
+  const ev = JSON.stringify({ id: 'evt_9', type: 'customer.subscription.updated', data: { object: subFalsa } });
+  await c('/api/stripe/webhook', ev, { 'stripe-signature': stripe.firmar(ev, 'whsec_prueba') });
+  assert.equal((await c('/api/yo')).j.acceso.estado, 'activa');
 });
 
 test('back office: contraseña, listado y acciones', async () => {
@@ -167,7 +182,7 @@ test('back office: contraseña, listado y acciones', async () => {
   assert.equal(l.status, 200);
   assert.equal(l.j.resumen.total, 2);
   assert.equal(l.j.resumen.enPrueba, 1);
-  assert.equal(l.j.resumen.impago, 1);
+  assert.equal(l.j.resumen.activas, 1);
   const leire = l.j.cuentas.find((x) => x.bar === 'Bar Leire');
   assert.equal(leire.email, 'leire@barleire.es');
   assert.equal(leire.clave, undefined);

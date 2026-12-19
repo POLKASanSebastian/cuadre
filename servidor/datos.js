@@ -83,7 +83,7 @@ const cuentas = {
   },
   ver: (id) => q('SELECT * FROM cuentas WHERE id = ?').get(id),
   porCliente: (c) => q('SELECT * FROM cuentas WHERE stripe_cliente = ?').get(c),
-  ponerCliente: (id, c) => q('UPDATE cuentas SET stripe_cliente = ? WHERE id = ?').run(c, id),
+  ponerCliente: (id, c) => q('UPDATE cuentas SET stripe_cliente = ? WHERE id = ? AND stripe_cliente IS NULL').run(c, id),
   ponerSuscripcion(id, { sub, estado, plan, pagadoHasta }) {
     q('UPDATE cuentas SET stripe_sub = ?, estado = ?, plan = COALESCE(?, plan), pagado_hasta = ? WHERE id = ?')
       .run(sub, estado, plan ?? null, pagadoHasta ?? null, id);
@@ -145,6 +145,7 @@ const cierres = {
 
 const eventos = {
   // true si el evento es nuevo (Stripe puede mandar el mismo dos veces)
+  borrar: (id) => q('DELETE FROM eventos_stripe WHERE id = ?').run(id),
   nuevo(id) {
     try { q('INSERT INTO eventos_stripe (id, recibido) VALUES (?,?)').run(id, ahora()); return true; }
     catch { return false; }

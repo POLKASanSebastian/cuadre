@@ -110,7 +110,7 @@ async function api(url,cuerpo){
 
 /* ---------- estado ---------- */
 let YO=null;
-const DEN=[50,20,10,5,2,1,0.5,0.2,0.1,0.05];
+const DEN=[500,200,100,50,20,10,5,2,1,0.5,0.2,0.1,0.05,0.02,0.01];
 const cnt={};DEN.forEach(v=>cnt[v]=0);
 let gastos=[];
 
@@ -137,14 +137,15 @@ function leer(frase){
  t=t.replace(/centimos?|cts|cent\b/g,' cts ').replace(/euros?|€/g,' ').replace(/monedas?|billetes?/g,' ').replace(/(\d),(\d)/g,'$1.$2');
  const hechos=[];
  for(const p of t.split(/,|\by\b|;|\.(?!\d)|\n/)){
-  const m=p.trim().replace(/\s+/g,' ').match(/(\d+(?:\.\d+)?) de (\d+(?:\.\d+)?)( cts)?/);if(!m)continue;
-  const q=Math.floor(+m[1]);let v=+m[2];if(m[3])v=v/100;
-  v=Math.round(v*100)/100;
-  if(isFinite(q)&&DEN.includes(v)){cnt[v]=q;hechos.push(v)}
+  for(const m of p.replace(/\s+/g,' ').matchAll(/(\d+(?:\.\d+)?) de (\d+(?:\.\d+)?)( cts)?/g)){
+   const q=Math.floor(+m[1]);let v=+m[2];if(m[3])v=v/100;
+   v=Math.round(v*100)/100;
+   if(isFinite(q)&&DEN.includes(v)){cnt[v]=q;hechos.push(v)}
+  }
  }
  return hechos;
 }
-$('dicta-ok').addEventListener('click',()=>{const t=$('dicta').value;if(!t.trim())return;const h=leer(t);$('oido').textContent='«'+t+'»'+(h.length?'':' — no lo he entendido');$('dicta').value='';drawDens(h.at(-1));calc()});
+$('dicta-ok').addEventListener('click',()=>{const t=$('dicta').value;if(!t.trim())return;const h=leer(t);$('oido').textContent='«'+t+'»'+(h.length?'':' — no lo he entendido');$('dicta').value='';drawDens(h[h.length-1]);calc()});
 $('dicta').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dicta-ok').click()}});
 
 // Voz: reconocimiento del navegador (Chrome, Safari en iPhone)
@@ -153,11 +154,11 @@ function pararMic(){escuchando=false;$('mic').classList.remove('on');$('mic-t').
 $('mic').addEventListener('click',()=>{
  if(!SR){toast('Tu navegador no deja usar la voz. Escríbelo debajo.');$('dicta').focus();return}
  if(escuchando)return pararMic();
- rec=new SR();rec.lang='es-ES';rec.continuous=true;rec.interimResults=false;dicho=[];
- rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal)continue;const t=e.results[i][0].transcript;dicho.push(t.trim());$('oido').textContent='«'+dicho.join(', ')+'»';const h=leer(t);drawDens(h.at(-1));calc()}};
- rec.onerror=e=>{if(e.error==='not-allowed')toast('Da permiso al micrófono para contar con la voz.');pararMic()};
- rec.onend=()=>{if(escuchando){try{rec.start()}catch{pararMic()}}};
- try{rec.start();escuchando=true;$('mic').classList.add('on');$('mic-t').textContent='Te escucho… pulsa para terminar'}catch{toast('No se ha podido abrir el micrófono.')}
+ const r=new SR();rec=r;r.lang='es-ES';r.continuous=true;r.interimResults=false;dicho=[];
+ r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal)continue;const t=e.results[i][0].transcript;dicho.push(t.trim());$('oido').textContent='«'+dicho.join(', ')+'»';const h=leer(t);drawDens(h[h.length-1]);calc()}};
+ r.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Da permiso al micrófono (y activa el dictado en el iPhone) para contar con la voz.');pararMic()};
+ r.onend=()=>{if(escuchando&&r===rec){try{r.start()}catch{pararMic()}}};
+ try{r.start();escuchando=true;$('mic').classList.add('on');$('mic-t').textContent='Te escucho… pulsa para terminar'}catch{toast('No se ha podido abrir el micrófono.')}
 });
 
 /* ---------- gastos ---------- */

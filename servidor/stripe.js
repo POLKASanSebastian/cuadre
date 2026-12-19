@@ -36,14 +36,14 @@ async function llamar(metodo, ruta, datos) {
 const crearCliente = ({ email, nombre, cuentaId }) =>
   llamar('POST', '/v1/customers', { email, name: nombre, metadata: { cuenta_id: cuentaId } });
 
-function crearCheckout({ cliente, cuentaId, plan, urlOk, urlCancelar }) {
+function crearCheckout({ cliente, cuentaId, plan, urlOk, urlCancelar, trialEnd }) {
   const precio = plan === 'ano' ? process.env.STRIPE_PRECIO_ANO : process.env.STRIPE_PRECIO_MES;
   return llamar('POST', '/v1/checkout/sessions', {
     mode: 'subscription',
     customer: cliente,
     client_reference_id: cuentaId,
     line_items: { 0: { price: precio, quantity: 1 } },
-    subscription_data: { metadata: { cuenta_id: cuentaId, plan } },
+    subscription_data: { metadata: { cuenta_id: cuentaId, plan }, trial_end: trialEnd },
     metadata: { cuenta_id: cuentaId, plan },
     allow_promotion_codes: 'true',
     locale: 'es',
@@ -66,7 +66,7 @@ function firmaValida(cuerpo, cabecera, secreto, tolerancia = 300) {
   const firmas = String(cabecera).split(',').map((p) => p.trim()).filter((p) => p.startsWith('v1=')).map((p) => p.slice(3));
   if (!t || !firmas.length || Math.abs(Date.now() / 1000 - t) > tolerancia) return false;
   const esperada = crypto.createHmac('sha256', secreto).update(`${t}.${cuerpo}`).digest('hex');
-  return firmas.some((f) => f.length === esperada.length && crypto.timingSafeEqual(Buffer.from(f), Buffer.from(esperada)));
+  return firmas.some((f) => /^[0-9a-f]{64}$/.test(f) && crypto.timingSafeEqual(Buffer.from(f), Buffer.from(esperada)));
 }
 
 function firmar(cuerpo, secreto, t = Math.floor(Date.now() / 1000)) { // para las pruebas
@@ -76,7 +76,8 @@ function firmar(cuerpo, secreto, t = Math.floor(Date.now() / 1000)) { // para la
 // Estado de Stripe -> estado de Cuadre
 function estadoDe(sub) {
   if (['active', 'trialing'].includes(sub.status)) return 'activa';
-  if (['past_due', 'unpaid', 'incomplete'].includes(sub.status)) return 'impago';
+  if (['past_due', 'unpaid'].includes(sub.status)) return 'impago';
+  if (['incomplete', 'incomplete_expired'].includes(sub.status)) return null; // el pago no llegó a empezar: no se toca nada
   return 'cancelada';
 }
 
