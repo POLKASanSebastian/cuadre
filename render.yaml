@@ -1,0 +1,43 @@
+# Cuadre en Render (Blueprint), igual que CosteLab: Node 22 + base SQLite en un disco.
+# Coste: servicio «starter» 7 $/mes + disco 1 GB 0,25 $/mes. El plan «free» no sirve (sin disco se borraría la base).
+# Secretos: ninguno aquí. Los `sync: false` los pide Render al crear el Blueprint.
+services:
+  - type: web
+    name: cuadre
+    runtime: node
+    plan: starter
+    region: frankfurt
+    branch: main
+    rootDir: servidor
+    buildCommand: npm ci --omit=dev
+    startCommand: node --no-warnings server.js
+    healthCheckPath: /api/salud
+    disk:
+      name: cuadre-datos
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.20.0
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: ZONA_HORARIA
+        value: Europe/Madrid
+      - key: TZ
+        value: Europe/Madrid
+      - key: DIAS_PRUEBA
+        value: "14"
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: URL_BASE
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRECIO_MES
+        sync: false
+      - key: STRIPE_PRECIO_ANO
+        sync: false
