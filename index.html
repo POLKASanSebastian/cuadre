@@ -1,0 +1,491 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cuadre de caja hablando</title>
+<meta name="claude:search" content="Página de presentación de una aplicación para que bares pequeños cuadren la caja cada noche desde el móvil contando el dinero en voz alta. Tiene una demo que funciona: fondo, Z, salidas de caja chica y recuento por billetes y monedas dictado, con el descuadre al momento. Estilo de barra de bar de noche, con ticket de caja y tarifas mensual y anual.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Hanken+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--wine:#14636D;--wine2:#0B3A40;--wood:#8A5530;--wood2:#5E3519;--paper:#FBF8F0;--chalk:#E4F3F1;--mus:#FFC600;
+--bg:light-dark(#F6F5F4,#0E1719);--surf:light-dark(#FFFFFF,#152225);--sunk:light-dark(#F0F2F2,#1B2C30);
+--ink:light-dark(#333333,#DCE5E6);--title:light-dark(#202427,#F4F7F7);--muted:light-dark(#6B6F72,#9DABAE);
+--line:light-dark(#E3E6E7,#25383C);--ok:light-dark(#1D7A5F,#6FD3AE);--okbg:light-dark(#E1F3EC,#143229);
+--bad:light-dark(#B0372A,#F2887A);--badbg:light-dark(#FBE4E0,#3D1D18);--acc:light-dark(#14636D,#6FC3CC)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Hanken Grotesk","Helvetica Neue",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:700;color:var(--title);line-height:1.02;margin:0;letter-spacing:-.01em}
+.band{padding-block:clamp(36px,5vw,80px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.tiza{font-family:Fraunces,Georgia,serif;font-weight:800}
+
+/* hero: the bar at closing */
+.hero{position:relative;background:var(--wine);color:var(--chalk);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 1.5rem);padding-bottom:0;overflow:hidden}
+.persiana{position:absolute;inset:0 0 auto 0;height:96px;background:repeating-linear-gradient(#6b6e70 0 9px,#4f5254 9px 12px);box-shadow:0 6px 0 #3b3d3f,0 18px 30px rgba(0,0,0,.35);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.persiana{animation:pers 3.2s cubic-bezier(.6,0,.3,1) .4s both}@keyframes pers{0%{height:100%}50%{height:18px}100%{height:96px}}}
+.persiana::after{content:"";position:absolute;left:50%;bottom:-6px;width:60px;height:10px;margin-left:-30px;background:#2f3133;border-radius:0 0 6px 6px}
+.nav{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;margin-top:104px}
+.marca{font:800 22px Fraunces,Georgia,serif;display:flex;align-items:center;gap:10px}
+.marca i{width:30px;height:30px;border-radius:50%;background:var(--mus);display:grid;place-items:center;color:var(--wine2);font-style:normal;font-size:16px}
+.nav a{color:#fff;font-weight:700}
+.hgrid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:clamp(20px,4vw,56px);align-items:end;margin-top:clamp(18px,3vw,36px)}
+.hero h1{color:#fff;font-size:clamp(40px,6.4vw,76px)}
+.hero h1 span{color:var(--mus)}
+.lead{font-size:19px;color:#BCE6E0;max-width:32em;margin:18px 0 26px}
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border-radius:12px;background:var(--mus);color:var(--wine2);font-weight:800;text-decoration:none;border:0;cursor:pointer;font-size:17px;box-shadow:0 4px 0 #C99B00}
+.cta2{color:#fff;font-weight:700;margin-left:18px;text-underline-offset:4px}
+.pizarra{display:inline-grid;grid-template-columns:auto auto auto;gap:6px 14px;align-items:end;max-width:100%;margin:28px 0 clamp(36px,5vw,72px);padding:16px 22px;background:#08292E;border:5px solid #6b4423;border-radius:8px;color:#f4f1e8;line-height:1;box-shadow:0 10px 22px rgba(0,0,0,.35)}
+.pz-c{display:flex;flex-direction:column;gap:6px}
+.pz-c small{font:700 12px/1 "Hanken Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9FC9C3;white-space:nowrap}
+.pizarra s,.pizarra b{font-size:clamp(28px,8.5vw,40px);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.pizarra b{color:var(--mus)}
+.pz-f{font:700 26px/1 "Hanken Grotesk",sans-serif;color:#9FC9C3;padding-bottom:6px}
+.pz-n{grid-column:1/-1;margin:10px 0 0;padding-top:10px;border-top:1px solid #1F5A62;font:700 16px/1.3 "Hanken Grotesk",sans-serif;color:#f4f1e8}
+.clave{display:inline-block;margin:14px 0 0;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:20px}
+.pizarra s{opacity:.7}
+.barra{position:relative;height:clamp(54px,7vw,84px);background:linear-gradient(var(--wood),var(--wood2));margin-left:calc(-1*max(5vw,16px));margin-right:calc(-1*max(5vw,16px));box-shadow:inset 0 6px 0 #a56a3e}
+.stage{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:14px}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}.pizarra{margin-bottom:8px}}
+
+/* phone on the counter */
+.phone{width:min(380px,100%);background:#141012;border-radius:36px;padding:11px;box-shadow:0 26px 50px -18px rgba(0,0,0,.7),inset 0 0 0 2px #3a2e30;margin-bottom:-26px;position:relative;z-index:2}
+.screen{background:var(--bg);border-radius:27px;overflow:hidden;color:var(--ink)}
+.notch{height:24px;display:flex;justify-content:center;align-items:center;background:var(--surf)}
+.notch span{width:86px;height:6px;border-radius:6px;background:var(--line)}
+.app{padding:12px 14px 16px;max-height:680px;overflow-y:auto}
+.apphead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.apphead b{font:800 22px Fraunces,Georgia,serif;color:var(--title)}
+.apphead small{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h3{font:700 15px "Hanken Grotesk",sans-serif;color:var(--title);margin:0 0 8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;font-size:15px}
+.money{width:108px;text-align:right;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--sunk);color:var(--title);font-size:16px;font-weight:700}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:14px;border:0;background:var(--wine);color:#fff;font-weight:800;font-size:17px;cursor:pointer}
+.mic svg{width:22px;height:22px}
+.mic.on{background:var(--bad)}
+@media(prefers-reduced-motion:no-preference){.mic.on svg{animation:p 1s infinite}@keyframes p{50%{transform:scale(1.2)}}}
+.oido{min-height:44px;margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--sunk);font-family:"Hanken Grotesk",sans-serif;font-size:14px;color:var(--title)}
+.oido:empty::before{content:"Aquí sale lo que dices";color:var(--muted)}
+.cnt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.den{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--sunk);border-radius:10px;padding:4px 6px}
+.den span{font-weight:700;font-size:13px;white-space:nowrap}
+.den .q{display:flex;align-items:center;gap:3px}
+.den button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surf);color:var(--title);font-weight:700;cursor:pointer}
+.den output{min-width:22px;text-align:center;font-weight:700}
+.den.hit{outline:2px solid var(--mus)}
+.dict{display:flex;gap:6px;margin-top:8px}
+.dict input{flex:1;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font-size:16px}
+.sbtn{min-height:42px;padding:0 12px;border-radius:9px;border:1px solid var(--wine);background:var(--wine);color:#fff;font-weight:700;cursor:pointer}
+.ghost{background:var(--surf);color:var(--acc);border-color:var(--line)}
+.ticket{background:var(--paper);color:#2b2422;font-family:"Hanken Grotesk",sans-serif;font-size:14px;padding:12px 14px 16px;border-radius:4px;margin-bottom:10px;-webkit-mask:radial-gradient(circle 6px at 50% 100%,transparent 98%,#000) 0 0/14px 100% repeat-x;mask:radial-gradient(circle 6px at 50% 100%,transparent 98%,#000) 0 0/14px 100% repeat-x;box-shadow:0 2px 0 var(--line)}
+.ticket .row{font-size:14px;padding:2px 0}
+.ticket hr{border:0;border-top:1px dashed #b9ad98;margin:6px 0}
+.verdict{border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.verdict.ok{background:var(--okbg);color:var(--ok)}.verdict.bad{background:var(--badbg);color:var(--bad)}
+.verdict .big{font:800 34px Fraunces,Georgia,serif}
+.gasto{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.gasto em{font-style:normal;color:var(--muted);font-size:12px;display:block}
+.x{border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer;width:34px;height:34px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px}
+.add select,.add input{padding:9px 8px;border-radius:9px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font-size:16px}
+.add .wide{grid-column:1/-1}
+.mes{display:grid;gap:6px}
+.dia{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--sunk);position:relative;overflow:hidden}
+.bar b{position:absolute;top:0;bottom:0}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.cajon{width:150px;flex:none;margin-bottom:-6px;position:relative;z-index:1}
+@media(max-width:560px){.cajon{display:none}}
+
+/* sections */
+h2{font-size:clamp(32px,4.4vw,52px);max-width:20ch}
+.video-b{background:var(--wine2);color:var(--chalk)}
+.video-b h2{color:#fff}
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:clamp(24px,5vw,72px);align-items:center}
+.vid{width:100%;aspect-ratio:9/16;border-radius:28px;background:#000;box-shadow:0 26px 50px -18px rgba(0,0,0,.7);border:10px solid #141012}
+@media(max-width:760px){.vgrid{grid-template-columns:minmax(0,1fr)}.vid{max-width:340px;justify-self:center}}
+.dolor{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.dolor p{font-size:19px;max-width:32em}
+.cifra{font:800 clamp(80px,13vw,160px)/.9 Fraunces,Georgia,serif;color:var(--acc)}
+.cifra small{display:block;font:700 20px "Hanken Grotesk",sans-serif;color:var(--title);margin-top:8px}
+@media(max-width:800px){.dolor{grid-template-columns:minmax(0,1fr)}}
+.pasos{background:var(--wine2);color:var(--chalk)}
+.pasos h2{color:#fff}
+.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
+.paso{background:#0E2F34;border:1px solid #1F5A62;border-radius:16px;padding:20px}
+.pfoto{position:relative;aspect-ratio:680/560;border-radius:10px;overflow:hidden;background:#3a3f42;margin:0 0 16px}
+.pfoto img{width:100%;height:100%;object-fit:cover;display:block}
+.pchip{position:absolute;left:10px;right:10px;bottom:10px;background:#E4F3F1;color:#0B3A40;border-radius:8px;padding:8px 10px;font:700 13px/1.3 "Hanken Grotesk",sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.pchip i{font-style:normal;color:#14636D}
+.pvoz{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:18px;background:#16393E}
+.pmic{display:flex;align-items:center;justify-content:center;gap:8px;background:#B3261E;color:#fff;border-radius:10px;padding:12px;font:700 15px/1 "Hanken Grotesk",sans-serif}
+.pmic svg{width:18px;height:18px}
+.pbur{background:#0B3A40;border:1px solid #1F5A62;border-radius:12px 12px 12px 2px;padding:10px 12px;color:#fff;font:700 15px/1.35 "Hanken Grotesk",sans-serif}
+.pbur small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#FFC600;margin-bottom:4px}
+.pvoz .pchip{position:static}
+.mon{position:absolute;width:var(--t,44px);height:var(--t,44px);pointer-events:none;z-index:1;transform:rotate(var(--r,0deg));filter:drop-shadow(0 4px 4px rgba(0,0,0,.28))}
+.band.hay-mon{position:relative;overflow:hidden}
+.band.hay-mon>.wrap{position:relative;z-index:2}
+@supports (animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.mon{animation:caer linear both;animation-timeline:view();animation-range:entry 0% entry 70%}@keyframes caer{from{translate:0 -60px;rotate:-40deg;opacity:0}to{translate:0 0;rotate:0deg;opacity:1}}}}
+@media(max-width:820px){.band.hay-mon>.mon{top:3px!important;width:28px;height:28px}}
+.pvisor{position:absolute;inset:12px;pointer-events:none;background:linear-gradient(#FFC600,#FFC600) 0 0/26px 3px,linear-gradient(#FFC600,#FFC600) 0 0/3px 26px,linear-gradient(#FFC600,#FFC600) 100% 0/26px 3px,linear-gradient(#FFC600,#FFC600) 100% 0/3px 26px,linear-gradient(#FFC600,#FFC600) 0 100%/26px 3px,linear-gradient(#FFC600,#FFC600) 0 100%/3px 26px,linear-gradient(#FFC600,#FFC600) 100% 100%/26px 3px,linear-gradient(#FFC600,#FFC600) 100% 100%/3px 26px;background-repeat:no-repeat}
+.pvoz .mon{z-index:0}.pvoz>*:not(.mon){position:relative;z-index:1}
+
+.paso .tiza{font-size:34px;color:var(--mus);display:block;line-height:1}
+.paso b{display:block;font:800 24px Fraunces,Georgia,serif;color:#fff;margin:8px 0 6px}
+.paso p{margin:0;color:#D3ECE8}
+.paso q{display:block;margin-top:12px;font-family:"Hanken Grotesk",sans-serif;font-size:14px;color:#FFE58A;quotes:"«" "»"}
+@media(max-width:820px){.plist{grid-template-columns:minmax(0,1fr)}}
+.puntos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0 12px}
+.punto{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.punto:first-child{border:2px solid var(--wine);background:var(--sunk)}
+.punto b{font:800 26px/1.1 Fraunces,Georgia,serif;color:var(--title)}
+.punto p{margin:0;flex:1}
+.num-g{font:800 40px/1 Fraunces,Georgia,serif;color:var(--acc)}
+.val{font-weight:800;color:var(--acc);font-size:18px}
+@media(max-width:860px){.puntos{grid-template-columns:minmax(0,1fr)}}
+.corto{display:none}
+@media(max-width:600px){.largo,.dolor p,.vgrid p,.historia .libreta{display:none}.corto{display:block}.punto{padding:16px}.punto b{font-size:22px}.lead.corto{font-size:18px}.historia blockquote{font-size:19px}.band{padding-block:32px}}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.slider{margin:22px 0 8px}
+.slider label{font-weight:700;display:block;margin-bottom:10px}
+input[type=range]{width:100%;accent-color:var(--wine);height:32px}
+.res{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:22px}
+.res .cifra{font-size:clamp(56px,9vw,96px)}
+@media(max-width:800px){.calc{grid-template-columns:minmax(0,1fr)}}
+.historia{background:var(--sunk)}
+.historia .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);align-items:center}
+.historia blockquote{margin:0;font-size:clamp(20px,2.2vw,26px);line-height:1.4;color:var(--title)}
+.historia .firma{margin-top:16px;color:var(--muted)}
+.libreta{font-family:"Hanken Grotesk",sans-serif;background:#fffdf6;color:#2b2422;border-radius:6px;padding:20px 22px;background-image:repeating-linear-gradient(transparent 0 31px,#cfe0ee 31px 32px);font-size:22px;line-height:32px;box-shadow:0 14px 28px -12px rgba(0,0,0,.35);transform:rotate(1.5deg)}
+.libreta s{color:#b3261e}
+@media(max-width:800px){.historia .wrap{grid-template-columns:minmax(0,1fr)}}
+.precios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px;max-width:820px}
+.plan{background:var(--surf);border:2px solid var(--line);border-radius:18px;padding:24px}
+.plan.dest{border-color:var(--wine)}
+.plan .p{font:800 54px Fraunces,Georgia,serif;color:var(--title)}
+.plan .p small{font:700 17px "Hanken Grotesk",sans-serif;color:var(--muted)}
+.plan ul{padding-left:20px;margin:12px 0 20px}
+.etq{display:inline-block;background:var(--mus);color:var(--wine2);font-weight:800;font-size:13px;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+@media(max-width:640px){.precios{grid-template-columns:minmax(0,1fr)}}
+.faq{display:grid;gap:10px;max-width:820px;margin-top:22px}
+.faq details{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.faq summary{font-weight:700;cursor:pointer;color:var(--title);min-height:28px}
+.final{background:var(--wine);color:#fff;text-align:center}
+.final h2{color:#fff;margin:0 auto 22px;max-width:18ch}
+footer{color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+
+/* revisión de diseño: Impeccable · Taste · Emil */
+.hero h1 span,.pizarra b,.paso .tiza{color:#BCE6E0}
+.paso q{color:#BCE6E0}
+.etq{background:#E4F3F1;color:#0B3A40}
+.den.hit{outline:2px solid var(--acc);background:var(--chalk)}
+.oido,.ticket,.libreta,.paso q{font-weight:700;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #14636D}
+.hero :focus-visible,.pasos :focus-visible,.video-b :focus-visible,.final :focus-visible{outline-color:#FFC600}
+.ctas{display:flex;align-items:center;flex-wrap:wrap;gap:14px 18px}
+.cta2{margin-left:0;min-height:48px;display:inline-flex;align-items:center}
+.cta.fantasma{background:transparent;color:var(--acc);border:1.5px solid var(--acc);box-shadow:none}
+.fin-p{color:#E4F3F1;font-size:19px;margin:-8px 0 22px}
+.cta,.sbtn,.tabs button,.den button,.mic,.x{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 120ms cubic-bezier(.23,1,.32,1),box-shadow 120ms cubic-bezier(.23,1,.32,1),background-color 120ms}
+.cta:active{transform:translateY(3px) scale(.98);box-shadow:0 1px 0 #C99B00}
+.cta.fantasma:active{transform:scale(.97);box-shadow:none}
+.sbtn:active,.tabs button:active,.mic:active,.x:active{transform:scale(.96)}
+.den button:active{transform:scale(.94)}
+@media(hover:hover) and (pointer:fine){.cta:hover{filter:brightness(1.04)}.sbtn:hover{background:#0F535C}.tabs button:hover{border-color:var(--acc)}.cta.fantasma:hover{background:var(--chalk)}}
+.den button,.x{width:44px;height:44px}
+.tabs button{min-height:44px}
+.den{padding:3px 5px}.den span{font-size:12px}
+.persiana{height:96px;transform-origin:top}
+.abrir{position:fixed;inset:0;z-index:50;pointer-events:none;background:repeating-linear-gradient(#6b6e70 0 14px,#4f5254 14px 18px);box-shadow:0 10px 0 #3b3d3f,0 24px 40px rgba(0,0,0,.45);display:grid;place-items:center;transform:translateY(-100%);visibility:hidden}
+.abrir::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:#3b3d3f}
+.abrir span{font:800 clamp(40px,10vw,72px)/1 Fraunces,Georgia,serif;color:#e9ebec;text-shadow:0 2px 0 #3b3d3f;letter-spacing:.01em}
+@media(prefers-reduced-motion:no-preference){.abrir{visibility:visible;animation:abrir 1.5s cubic-bezier(.65,0,.25,1) .45s both}@keyframes abrir{0%{transform:translateY(0)}14%{transform:translateY(-3%)}22%{transform:translateY(-2%)}99%{visibility:visible}100%{transform:translateY(-100%);visibility:hidden}}}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:700 24px/1 "Hanken Grotesk",sans-serif;color:var(--acc);transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+@supports (interpolate-size:allow-keywords){.faq details{interpolate-size:allow-keywords}.faq details::details-content{height:0;overflow:clip;transition:height 200ms cubic-bezier(.23,1,.32,1),content-visibility 200ms allow-discrete}.faq details[open]::details-content{height:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.persiana{height:56px}.nav{margin-top:64px}.ctas{flex-direction:column;align-items:stretch}.ctas .cta{width:100%}.cta2{justify-content:center}.punto p,.paso p{font-size:15px}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="m-oro" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#C9A227"/><circle cx="20" cy="20" r="15.5" fill="#E2BE45" stroke="#B08A1C" stroke-width="1.2"/><text x="20" y="25.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#8A6B12">50</text></symbol>
+<symbol id="m-euro" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#C9A227"/><circle cx="20" cy="20" r="13" fill="#C9CDD0" stroke="#9AA0A4" stroke-width="1.2"/><text x="20" y="25.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#5C6266">1</text></symbol>
+<symbol id="m-dos" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#C9CDD0"/><circle cx="20" cy="20" r="13" fill="#D9B44A" stroke="#B08A1C" stroke-width="1.2"/><text x="20" y="25.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#8A6B12">2</text></symbol>
+<symbol id="m-cobre" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#B87333"/><circle cx="20" cy="20" r="15.5" fill="#CD8746" stroke="#99592A" stroke-width="1.2"/><text x="20" y="25.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#7A4420">5</text></symbol>
+</defs></svg>
+<section class="band hero">
+ <div class="abrir" aria-hidden="true"><span>Cuadre</span></div>
+ <div class="persiana" aria-hidden="true"></div>
+ <div class="wrap">
+  <nav class="nav"><span class="marca"><i>€</i>Cuadre</span><a href="#precio">Precios</a></nav>
+  <div class="hgrid">
+   <div>
+    <h1>Cuenta la caja en voz alta <span>y vete a casa.</span></h1>
+    <p class="clave">Haz el cierre con tu móvil y tu voz. En 2 minutos.</p>
+    <p class="lead">Foto a la Z, foto a los gastos y cuentas en voz alta. El móvil te dice si cuadra.</p>
+    <div class="ctas"><a class="cta" href="#empezar">Pruébalo esta noche gratis</a><a class="cta2" href="#demo">Tócalo aquí</a></div>
+    <div class="pizarra tiza" role="img" aria-label="Cierre de caja: antes 30 minutos, con Cuadre 2. 28 minutos menos cada noche"><div class="pz-c"><small>Antes</small><s>30 min</s></div><span class="pz-f" aria-hidden="true">→</span><div class="pz-c"><small>Con Cuadre</small><b>2 min</b></div><p class="pz-n">28 minutos menos cada noche</p></div>
+   </div>
+   <div class="stage" id="demo">
+    <svg class="cajon" viewBox="0 0 150 90" aria-hidden="true"><path d="M8 30h134l-8 56H16z" fill="#2a2a2c"/><path d="M8 30h134v8H8z" fill="#3c3c40"/><g><rect x="20" y="40" width="22" height="40" rx="2" fill="#9bc2a3"/><rect x="46" y="40" width="22" height="40" rx="2" fill="#c7a5c9"/><rect x="72" y="40" width="22" height="40" rx="2" fill="#9cb7d8"/><rect x="98" y="40" width="30" height="40" rx="2" fill="#4a4a4e"/><circle cx="106" cy="52" r="5" fill="#d9b44a"/><circle cx="118" cy="58" r="5" fill="#c0c0c4"/><circle cx="108" cy="68" r="5" fill="#b87333"/></g><rect x="30" y="4" width="70" height="26" rx="3" fill="#fbf8f0" transform="rotate(-8 65 17)"/><path d="M38 12h46M38 18h36M38 24h40" stroke="#9a8f80" stroke-width="2" transform="rotate(-8 65 17)"/></svg>
+    <div class="phone">
+     <div class="screen"><div class="notch"><span></span></div>
+      <div class="app">
+       <div class="apphead"><b>Cierre de hoy</b><small id="hoy"></small></div>
+       <div class="tabs" role="group" aria-label="Pantallas">
+        <button id="t-cierre" aria-pressed="true">Cierre</button><button id="t-caja" aria-pressed="false">Caja chica</button><button id="t-mes" aria-pressed="false">El mes</button>
+       </div>
+
+       <div id="v-cierre">
+        <div class="card">
+         <h3>Billetes y monedas, en voz alta</h3>
+         <button class="mic" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="mic-t">Pulsa y cuenta en voz alta</span></button>
+         <div class="oido" id="oido" aria-live="polite"></div>
+         <div class="cnt" id="cnt"></div>
+         <div class="dict"><input id="dicta" aria-label="Escribe el recuento" placeholder="O escríbelo: tres de cincuenta"><button class="sbtn" id="dicta-ok">Sumar</button></div>
+        </div>
+        <div class="card">
+         <h3>Lo que dice el día</h3>
+         <div class="row"><label for="fondo">Fondo con el que abriste</label><input class="money" id="fondo" inputmode="decimal" value="500"></div>
+         <div class="row"><label for="z">Total de la Z</label><input class="money" id="z" inputmode="decimal" value="1300"></div>
+         <div class="row"><label for="tarj">De eso, con tarjeta</label><input class="money" id="tarj" inputmode="decimal" value="760"></div>
+         <p class="hint">Con la app de verdad, foto a la Z y se rellena solo.</p>
+        </div>
+        <div class="ticket">
+         <div class="row"><span>Debería haber</span><b id="esperado"></b></div>
+         <div class="row"><span>Salidas caja chica</span><b id="salidas"></b></div>
+         <hr><div class="row"><span>Has contado</span><b id="contado"></b></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+        <div class="card">
+         <div class="row"><label for="quien">Cierra</label><input class="money" style="width:150px;text-align:left" id="quien" value="Ernesto"></div>
+         <div class="row"><label for="fondofin">Dejas de fondo</label><input class="money" id="fondofin" inputmode="decimal" value="500"></div>
+         <div class="row"><span>Al sobre o al banco</span><b id="retira"></b></div>
+         <button class="sbtn" style="width:100%;margin-top:8px" id="guardar">Cerrar el día</button>
+         <p class="hint" id="guardado" aria-live="polite"></p>
+        </div>
+       </div>
+
+       <div id="v-caja" hidden>
+        <div class="card"><h3>Lo que ha salido de caja hoy</h3><div id="gastos"></div>
+         <form class="add" id="f-gasto">
+          <select id="g-tipo" aria-label="Tipo"><option value="prov">Proveedor</option><option value="rrhh">Personal</option><option value="otro">Otro</option></select>
+          <select id="g-quien" aria-label="A quién"></select>
+          <input id="g-imp" inputmode="decimal" placeholder="Importe €" aria-label="Importe">
+          <input id="g-nota" placeholder="Nota" aria-label="Nota">
+          <button class="sbtn wide">Apuntar salida</button>
+         </form>
+         <p class="hint">O dilo: «cuarenta euros al del pan». O foto al ticket.</p>
+        </div>
+        <div class="card"><h3>Tus proveedores y tu gente</h3>
+         <div class="add"><select id="l-tipo" aria-label="Lista"><option value="prov">Proveedor</option><option value="rrhh">Personal</option></select><input id="l-nom" placeholder="Nombre" aria-label="Nombre"><button class="sbtn ghost wide" id="l-add">Añadir a la lista</button></div>
+        </div>
+       </div>
+
+       <div id="v-mes" hidden>
+        <div class="card"><h3>Diciembre</h3>
+         <div class="row"><span>Descuadre acumulado</span><b id="m-total"></b></div>
+         <div class="row"><span>Salidas de caja chica</span><b id="m-gastos"></b></div>
+         <div class="row"><span>Días que no cuadran</span><b id="m-dias"></b></div>
+        </div>
+        <div class="card"><h3>Día a día</h3><div class="mes" id="m-lista"></div></div>
+        <div class="card"><h3>Por quién cierra</h3><div class="mes" id="m-quien"></div></div>
+       </div>
+       <p class="note">Demo con datos de ejemplo.</p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div class="barra" aria-hidden="true"></div>
+</section>
+
+<section class="band video-b">
+ <div class="wrap vgrid">
+  <div>
+   <h2>Mira a Tono cerrar su bar en 30 segundos</h2>
+   <p style="font-size:19px;max-width:30em">Cierra, cuadra y a casa.</p>
+   <a class="cta" href="#empezar">Pruébalo esta noche gratis</a>
+  </div>
+  <video class="vid" src="tono.mp4" poster="tono.jpg" controls muted playsinline loop autoplay preload="metadata" aria-label="Vídeo: Tono cuadra la caja hablando"></video>
+ </div>
+</section>
+
+<section class="band hay-mon"><svg class="mon" style="--t:46px;--r:-18deg;right:6%;top:18px" aria-hidden="true"><use href="#m-euro"/></svg><svg class="mon" style="--t:30px;--r:25deg;right:14%;top:70px" aria-hidden="true"><use href="#m-cobre"/></svg>
+ <div class="wrap dolor">
+  <div>
+   <h2>La una de la mañana y la caja no cuadra</h2>
+   <p>Monedas, libreta, el ticket del pan, la calculadora. Vuelta a empezar. Media hora cada noche.</p>
+  </div>
+  <div class="cifra">180 h<small>al año contando monedas</small></div>
+ </div>
+</section>
+
+<section class="band hay-mon pasos"><svg class="mon" style="--t:40px;--r:15deg;left:3%;top:22px" aria-hidden="true"><use href="#m-oro"/></svg>
+ <div class="wrap">
+  <h2>Tres cosas al cerrar, y listo</h2>
+  <div class="plist">
+   <div class="paso"><div class="pfoto"><img src="paso-z.jpg" alt="La Z saliendo de la impresora del TPV" loading="lazy" width="680" height="560"><div class="pvisor" aria-hidden="true"></div><div class="pchip">1.452,30 € · tarjeta 893,80 € <i>✓</i></div></div><span class="tiza">uno</span><b>Foto a la Z</b><p>Total y tarjeta, sin teclear.</p></div>
+   <div class="paso"><div class="pfoto"><img src="paso-gasto.jpg" alt="Tickets del pan, el hielo y la fruta sobre la barra" loading="lazy" width="680" height="560"><div class="pchip">3 gastos apuntados · 93,40 € <i>✓</i></div></div><span class="tiza">dos</span><b>Foto a los gastos</b><p>El pan, el hielo. Foto al ticket.</p></div>
+   <div class="paso"><div class="pfoto pvoz" aria-hidden="true"><svg class="mon" style="--t:34px;--r:-12deg;right:8px;top:6px" aria-hidden="true"><use href="#m-oro"/></svg><svg class="mon" style="--t:30px;--r:20deg;left:6px;bottom:4px" aria-hidden="true"><use href="#m-euro"/></svg><svg class="mon" style="--t:24px;right:30px;bottom:8px" aria-hidden="true"><use href="#m-cobre"/></svg><div class="pmic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Te escucho…</div><div class="pbur"><small>Lo que dices</small>«Diecinueve de cincuenta, una de veinte, cinco de cincuenta céntimos»</div><div class="pchip">Contado: 972,50 € <i>✓</i></div></div><span class="tiza">tres</span><b>Cuentas hablando</b><p>Billetes y monedas en voz alta. El móvil suma.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Por qué Cuadre</h2>
+  <div class="puntos">
+   <div class="punto"><span class="num-g">1</span><b>28 minutos menos cada noche</b><p>Sin calculadora ni libreta.</p><span class="val">≈ 2.500 € al año en tiempo</span></div>
+   <div class="punto"><span class="num-g">2</span><b>No compras nada</b><p>Ni cajón automático ni ordenador. Tu móvil.</p><span class="val">99 € al año</span></div>
+   <div class="punto"><span class="num-g">3</span><b>Sabes quién cerró</b><p>Cada día, si cuadra y quién cerró.</p><span class="val">≈ 1.800 € al año si dejan de faltar 5 € al día</span></div>
+  </div>
+  <p class="hint" style="font-size:14px">Estimación con la hora de quien cierra a 15 € y 360 cierres al año: unos 4.300 € al año frente a 99 € de cuota.</p>
+ </div>
+</section>
+
+<section class="band hay-mon"><svg class="mon" style="--t:48px;--r:-10deg;right:5%;top:24px" aria-hidden="true"><use href="#m-dos"/></svg><svg class="mon" style="--t:34px;--r:30deg;right:13%;top:78px" aria-hidden="true"><use href="#m-oro"/></svg>
+ <div class="wrap calc">
+  <div>
+   <h2>¿Cuánto se te escapa al año?</h2>
+   <div class="slider"><label for="falta">Lo que suele faltar en tu caja al día: <span id="falta-v"></span></label><input type="range" id="falta" min="0" max="30" step="1" value="5"></div>
+   <div class="slider"><label for="dias">Días que abres a la semana: <span id="dias-v"></span></label><input type="range" id="dias" min="3" max="7" step="1" value="6"></div>
+  </div>
+  <div class="res"><div class="cifra" id="anual"></div><p style="margin:10px 0 0">al año que no sabes adónde va.</p></div>
+ </div>
+</section>
+
+<section class="band historia">
+ <div class="wrap">
+  <div class="libreta" aria-hidden="true">Fondo 500<br>Z 1.300<br>Pan −38<br><s>1.102</s> 1.012 ¿?</div>
+  <div>
+   <blockquote>«He cerrado miles de cajas a mano. Esto lo he hecho porque lo necesitaba yo.»</blockquote>
+   <p class="firma">Felix · 30 años detrás de la barra en Donostia</p>
+  </div>
+ </div>
+</section>
+
+<section class="band hay-mon" id="precio"><svg class="mon" style="--t:34px;--r:-25deg;left:4%;top:26px" aria-hidden="true"><use href="#m-cobre"/></svg><svg class="mon" style="--t:42px;--r:12deg;right:5%;top:40px" aria-hidden="true"><use href="#m-euro"/></svg>
+ <div class="wrap">
+  <h2>Menos que un café al día</h2>
+  <div class="precios">
+   <div class="plan"><b>Mensual</b><div class="p">9,90 €<small> / mes</small></div><ul><li>Un local, todos los móviles que quieras</li><li>Contar hablando y foto a la Z</li><li>Resumen del mes para tu gestoría</li></ul><a class="cta fantasma" href="#empezar">Pruébalo 14 días gratis</a></div>
+   <div class="plan dest"><span class="etq">Ahorras unos 20 €</span><br><b>Anual</b><div class="p">99 €<small> / año</small></div><ul><li>Todo lo del mensual</li><li>Pagas una vez al año</li><li>Sale a 8,25 € al mes</li></ul><a class="cta" href="#empezar">Pruébalo 14 días gratis</a></div>
+  </div>
+  <p class="hint" style="font-size:14px">Sin tarjeta para probar. Precios de lanzamiento, IVA aparte.</p>
+  <div class="faq">
+   <details><summary>¿Y si en el bar hay ruido?</summary><p>Se cuenta al cierre, con la música apagada. Y si no te entiende algo, lo corriges con un toque o lo escribes.</p></details>
+   <details><summary>¿Necesito instalar algo?</summary><p>No. Se abre en el navegador del móvil y lo dejas como icono en la pantalla de inicio.</p></details>
+   <details><summary>Ya tengo cajón automático</summary><p>Entonces ya tienes el recuento resuelto. Esto es para los bares que cuentan a mano.</p></details>
+   <details><summary>¿Lo ve el dueño desde casa?</summary><p>Sí. Cada cierre queda guardado con el nombre de quien cerró, y a fin de mes tienes el descuadre por día y por persona.</p></details>
+  </div>
+ </div>
+</section>
+
+<section class="band final" id="empezar"><div class="wrap"><h2>Esta noche, cuenta la caja hablando</h2><p class="fin-p">Crea tu cuenta en 2 minutos. 14 días gratis, sin tarjeta.</p><a class="cta" href="/alta.html">Crear mi cuenta gratis</a></div></section>
+
+<footer class="band"><div class="wrap"><span>Cuadre · precios provisionales</span><span>Funciona con inteligencia artificial para entender lo que dices y leer tus tickets.</span></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const eur=n=>(Math.round(n*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'})+' €';
+const num=v=>{const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isFinite(n)?n:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const d=new Date();$('hoy').textContent=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+const DEN=[50,20,10,5,2,1,0.5,0.2,0.1,0.05];
+const cnt={50:0,20:0,10:0,5:0,2:0,1:0,0.5:0,0.2:0,0.1:0,0.05:0};
+const listas={prov:['Panadería','Hielo','Frutería'],rrhh:['Extra fin de semana','Adelanto nómina']};
+let gastos=[{tipo:'prov',quien:'Panadería',imp:38,nota:'Pan del día'},{tipo:'prov',quien:'Hielo',imp:12,nota:''},{tipo:'rrhh',quien:'Extra fin de semana',imp:60,nota:'Refuerzo de barra'}];
+const historia=[{d:1,q:'Ernesto',x:0,g:45},{d:2,q:'Leire',x:-3.5,g:20},{d:3,q:'Ernesto',x:0,g:0},{d:4,q:'Mikel',x:-12,g:110},{d:5,q:'Leire',x:1.2,g:38},{d:6,q:'Mikel',x:-8.4,g:52},{d:8,q:'Ernesto',x:0,g:38},{d:9,q:'Leire',x:-0.5,g:15},{d:10,q:'Mikel',x:-15,g:70},{d:11,q:'Ernesto',x:0.3,g:38},{d:12,q:'Leire',x:0,g:0},{d:13,q:'Mikel',x:-6,g:95}];
+
+const denTxt=v=>v>=1?(v+' €'):(Math.round(v*100)+' cts');
+function drawCnt(hit){
+ $('cnt').innerHTML=DEN.map(v=>`<div class="den${hit===v?' hit':''}"><span>${denTxt(v)}</span><div class="q"><button data-v="${v}" data-s="-1" aria-label="Quitar ${denTxt(v)}">−</button><output>${cnt[v]}</output><button data-v="${v}" data-s="1" aria-label="Añadir ${denTxt(v)}">+</button></div></div>`).join('');
+}
+$('cnt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;cnt[v]=Math.max(0,cnt[v]+ +b.dataset.s);drawCnt();calc()});
+
+const PAL={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,cien:100};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const toN=w=>w==null?NaN:(/^\d+([.,]\d+)?$/.test(w)?num(w):(PAL[w]??NaN));
+function leer(frase){
+ let t=norm(frase).replace(/centimos?|cts|centimo/g,' cts ').replace(/euros?|€/g,' ').replace(/monedas?|billetes?/g,' ');
+ const hechos=[];
+ for(const p of t.split(/,|\by\b|;|\./)){
+  const m=p.trim().replace(/\s+/g,' ').match(/^(\S+) de (\S+)( cts)?/);if(!m)continue;
+  const q=toN(m[1]);let v=toN(m[2]);if(m[3])v=v/100;v=Math.round(v*100)/100;
+  if(isFinite(q)&&DEN.includes(v)){cnt[v]=q;hechos.push(v)}
+ }
+ return hechos;
+}
+$('dicta-ok').addEventListener('click',()=>{const h=leer($('dicta').value);$('oido').textContent=$('dicta').value;$('dicta').value='';drawCnt(h.at(-1));calc()});
+
+const GUION=['doce de veinte','cuatro de cincuenta','nueve de diez','seis de cinco','siete de dos','quince de uno','ocho de cincuenta céntimos','diez de veinte céntimos','seis de diez céntimos'];
+let timer=null;
+$('mic').addEventListener('click',()=>{
+ if(timer){clearInterval(timer);timer=null;$('mic').classList.remove('on');$('mic-t').textContent='Pulsa y cuenta en voz alta';return}
+ DEN.forEach(v=>cnt[v]=0);drawCnt();calc();$('oido').textContent='';
+ $('mic').classList.add('on');$('mic-t').textContent='Escuchando… (demo)';
+ let i=0;const dicho=[];
+ timer=setInterval(()=>{
+  if(i>=GUION.length){clearInterval(timer);timer=null;$('mic').classList.remove('on');$('mic-t').textContent='Listo · volver a contar';return}
+  dicho.push(GUION[i]);$('oido').textContent='«'+dicho.join(', ')+'»';const h=leer(GUION[i]);drawCnt(h[0]);calc();i++;
+ },matchMedia('(prefers-reduced-motion: reduce)').matches?200:900);
+});
+
+const totG=()=>gastos.reduce((a,g)=>a+g.imp,0);
+function calc(){
+ const esperado=num($('fondo').value)+num($('z').value)-num($('tarj').value)-totG();
+ const contado=DEN.reduce((a,v)=>a+v*cnt[v],0);
+ const dif=Math.round((contado-esperado)*100)/100;
+ $('esperado').textContent=eur(esperado+totG());$('salidas').textContent='− '+eur(totG());$('contado').textContent=eur(contado);
+ const v=$('verdict');
+ if(contado===0){v.className='verdict';v.style.background='var(--sunk)';v.innerHTML='<div class="hint" style="margin:0">Cuenta el dinero y te digo si cuadra.</div>';}
+ else if(Math.abs(dif)<0.01){v.style.background='';v.className='verdict ok';v.innerHTML='<div>Cuadra. A casa.</div><div class="big">0,00 €</div>'}
+ else{v.style.background='';v.className='verdict '+(dif<0?'bad':'ok');v.innerHTML=`<div>${dif<0?'Falta dinero':'Sobra dinero'}</div><div class="big">${dif<0?'−':'+'} ${eur(Math.abs(dif))}</div><div class="hint" style="color:inherit">Repasa el recuento o lo que ha salido de caja.</div>`}
+ $('retira').textContent=eur(Math.max(0,contado-num($('fondofin').value)));
+ return dif;
+}
+['fondo','z','tarj','fondofin'].forEach(id=>$(id).addEventListener('input',calc));
+
+function drawGastos(){$('gastos').innerHTML=(gastos.length?gastos.map((g,i)=>`<div class="gasto"><span>${esc(g.quien)}<em>${g.tipo==='prov'?'Proveedor':g.tipo==='rrhh'?'Personal':'Otro'}${g.nota?' · '+esc(g.nota):''}</em></span><b>${eur(g.imp)}</b><button class="x" data-i="${i}" aria-label="Quitar">×</button></div>`).join('')+`<div class="gasto"><b>Total</b><b>${eur(totG())}</b><span></span></div>`:'<p class="hint">Hoy no ha salido nada.</p>')}
+function drawQuien(){const t=$('g-tipo').value;$('g-quien').innerHTML=(t==='otro'?['Otros gastos']:listas[t]).map(n=>`<option>${esc(n)}</option>`).join('')}
+$('g-tipo').addEventListener('change',drawQuien);
+$('gastos').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;gastos.splice(+b.dataset.i,1);drawGastos();calc()});
+$('f-gasto').addEventListener('submit',e=>{e.preventDefault();const imp=num($('g-imp').value);if(imp<=0)return;gastos.push({tipo:$('g-tipo').value,quien:$('g-quien').value,imp,nota:$('g-nota').value.trim()});$('g-imp').value='';$('g-nota').value='';drawGastos();calc()});
+$('l-add').addEventListener('click',()=>{const n=$('l-nom').value.trim();if(!n)return;listas[$('l-tipo').value].push(n);$('l-nom').value='';drawQuien()});
+
+$('guardar').addEventListener('click',()=>{const dif=calc();const dia=d.getDate();const f={d:dia,q:$('quien').value.trim()||'Sin nombre',x:dif,g:totG()};const i=historia.findIndex(h=>h.d===dia);if(i>=0)historia[i]=f;else historia.push(f);historia.sort((a,b)=>a.d-b.d);$('guardado').textContent='Día cerrado. Lo tienes en «El mes».';drawMes()});
+
+function drawMes(){
+ const tot=historia.reduce((a,h)=>a+h.x,0),gs=historia.reduce((a,h)=>a+h.g,0),mal=historia.filter(h=>Math.abs(h.x)>=0.01).length;
+ $('m-total').innerHTML=`<span class="${tot<0?'neg':'pos'}">${tot<0?'−':''}${eur(Math.abs(tot))}</span>`;$('m-gastos').textContent=eur(gs);$('m-dias').textContent=`${mal} de ${historia.length}`;
+ const max=Math.max(1,...historia.map(h=>Math.abs(h.x)));
+ $('m-lista').innerHTML=historia.map(h=>{const w=Math.abs(h.x)/max*50;return `<div class="dia"><span>${String(h.d).padStart(2,'0')}/12</span><div class="bar"><b style="${h.x<0?`right:50%;width:${w}%;background:var(--bad)`:`left:50%;width:${w}%;background:var(--ok)`}"></b></div><b class="${h.x<0?'neg':h.x>0?'pos':''}">${Math.abs(h.x)<0.01?'0,00 €':(h.x<0?'−':'+')+eur(Math.abs(h.x))}</b></div>`}).join('');
+ const por={};historia.forEach(h=>{(por[h.q]??={n:0,x:0});por[h.q].n++;por[h.q].x+=h.x});
+ $('m-quien').innerHTML=Object.entries(por).sort((a,b)=>a[1].x-b[1].x).map(([q,o])=>`<div class="dia"><span>${esc(q)}</span><span class="hint" style="margin:0">${o.n} cierres</span><b class="${o.x<0?'neg':''}">${o.x<0?'−':''}${eur(Math.abs(o.x))}</b></div>`).join('');
+}
+const views={cierre:'v-cierre',caja:'v-caja',mes:'v-mes'};
+Object.keys(views).forEach(k=>$('t-'+k).addEventListener('click',()=>{Object.entries(views).forEach(([kk,id])=>{$(id).hidden=kk!==k;$('t-'+kk).setAttribute('aria-pressed',kk===k)});if(k==='mes')drawMes()}));
+
+function anual(){const f=+$('falta').value,ds=+$('dias').value;$('falta-v').textContent=f+' €';$('dias-v').textContent=ds;$('anual').textContent=Math.round(f*ds*52).toLocaleString('es-ES',{useGrouping:'always'})+' €'}
+['falta','dias'].forEach(id=>$(id).addEventListener('input',anual));
+
+drawCnt();drawQuien();drawGastos();calc();drawMes();anual();
+}
+</script>
+
+</body></html>
