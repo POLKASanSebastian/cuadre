@@ -245,6 +245,7 @@ function calc(){
 $('guardar').addEventListener('click',async()=>{
  if(!YO.acceso.puede){ver('cuenta');toast('Elige un plan para seguir cerrando caja.');return}
  if(!num($('zt').value)&&!DEN.some(v=>cnt[v])){toast('Pon la Z o cuenta el dinero antes de guardar.');return}
+ if(!num($('zt').value)&&!confirm('No has puesto las ventas de la Z. Sin la Z no se puede saber si la caja cuadra. ¿Guardar igualmente?'))return;
  const b=$('guardar');b.disabled=true;
  try{
   const rec={};DEN.forEach(v=>{if(cnt[v])rec[v]=cnt[v]});
