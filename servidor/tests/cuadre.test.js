@@ -55,7 +55,7 @@ function cliente() {
   };
 }
 
-const ALTA = { nombre: 'Tono', bar: 'Bar Tono', ciudad: 'Donostia', cajas: '1', email: 'tono@bartono.es', telefono: '600 111 222', clave: 'clave-segura-1', acepto: true };
+const ALTA = { nombre: 'Tono', bar: 'Bar Tono', ciudad: 'Donostia', cajas: '1', email: 'tono@bartono.es', clave: 'clave-segura-1', acepto: true };
 
 test('un cliente nuevo se da de alta y entra directo con 14 días de prueba', async () => {
   const c = cliente();

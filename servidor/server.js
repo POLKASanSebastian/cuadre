@@ -138,7 +138,6 @@ function crearApp() {
     const clave = String(b.clave ?? '');
     if (!nombre || !bar) return res.status(400).json({ error: 'Pon tu nombre y el de tu bar.' });
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Revisa el email.' });
-    if (telefono.replace(/\D/g, '').length < 9) return res.status(400).json({ error: 'Revisa el móvil.' });
     if (clave.length < 8 || clave.length > 200) return res.status(400).json({ error: 'La contraseña tiene que tener al menos 8 caracteres.' });
     if (!b.acepto) return res.status(400).json({ error: 'Acepta las condiciones para continuar.' });
     if (datos.usuarios.porEmail(email)) return res.status(409).json({ error: 'Ya hay una cuenta con ese email. Entra con tu contraseña.' });
