@@ -91,3 +91,20 @@ td.n,th.n{text-align:right}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--title);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20;display:none}
 @media(max-width:480px){.dos,.planes{grid-template-columns:1fr}.fila-g{grid-template-columns:1fr 1fr}.fila-g input:last-child{grid-column:1/-1}}
 [hidden]{display:none!important}
+/* Salidas de caja: proveedores, personal y otro */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--sunk);border-radius:12px;padding:4px;margin:6px 0 12px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font:700 15px/1 "Hanken Grotesk",sans-serif;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--wine);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg.dosb{grid-template-columns:repeat(3,1fr);margin:0 0 10px}
+.etis{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.eti{min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:600 15px/1 "Hanken Grotesk",sans-serif;color:var(--title);cursor:pointer}
+.eti[aria-pressed=true]{border-color:var(--wine);background:#E4F3F1;color:var(--wine2)}
+.eti.nueva{border-style:dashed;color:var(--wine)}
+.eti:active,.seg button:active{transform:scale(.97)}
+.alta-eti{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 10px}
+.fila-imp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fila-imp.una{grid-template-columns:1fr}
+.lista-eti{margin:6px 0 14px}
+.lista-eti div{display:grid;grid-template-columns:1fr 44px;align-items:center;border-bottom:1px solid var(--line);min-height:44px}
+.lista-eti .x{width:44px;height:44px}
+table td small{display:block;color:var(--muted);font-size:12px}

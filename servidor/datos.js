@@ -65,6 +65,15 @@ function abrir(fichero) {
       guardado TEXT NOT NULL,
       UNIQUE (cuenta_id, fecha)
     );
+    CREATE TABLE IF NOT EXISTS etiquetas (           -- los proveedores y la gente del bar que más salen en «Lo que ha salido de caja»
+      id INTEGER PRIMARY KEY,
+      cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+      tipo TEXT NOT NULL,                          -- prov | rrhh
+      nombre TEXT NOT NULL COLLATE NOCASE,
+      archivada INTEGER NOT NULL DEFAULT 0,
+      creada TEXT NOT NULL,
+      UNIQUE (cuenta_id, tipo, nombre)
+    );
     CREATE TABLE IF NOT EXISTS recuperaciones (
       huella TEXT PRIMARY KEY,                     -- sha256 del enlace: el enlace en sí no se guarda
       usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -165,6 +174,18 @@ function transaccion(fn) {
   catch (e) { db.exec('ROLLBACK'); throw e; }
 }
 
+// Proveedores y trabajadores de cada bar (para apuntar los gastos de caja con un toque). Nunca se borran: se archivan.
+const etiquetas = {
+  listar: (cuentaId) => q('SELECT id, tipo, nombre FROM etiquetas WHERE cuenta_id = ? AND archivada = 0 ORDER BY tipo, nombre COLLATE NOCASE').all(cuentaId),
+  crear(cuentaId, tipo, nombre) {
+    const ya = q('SELECT * FROM etiquetas WHERE cuenta_id = ? AND tipo = ? AND nombre = ?').get(cuentaId, tipo, nombre);
+    if (ya) { if (ya.archivada) q('UPDATE etiquetas SET archivada = 0 WHERE id = ?').run(ya.id); return ya.id; }
+    return Number(q('INSERT INTO etiquetas (cuenta_id, tipo, nombre, creada) VALUES (?,?,?,?)').run(cuentaId, tipo, nombre, ahora()).lastInsertRowid);
+  },
+  archivar: (cuentaId, id) => q('UPDATE etiquetas SET archivada = 1 WHERE id = ? AND cuenta_id = ?').run(id, cuentaId).changes,
+  cuantas: (cuentaId) => q('SELECT COUNT(*) n FROM etiquetas WHERE cuenta_id = ? AND archivada = 0').get(cuentaId).n,
+};
+
 // «He olvidado la contraseña»: un enlace de un solo uso por correo. Solo vale el último que se pidió.
 const recuperaciones = {
   crear(huella, usuarioId, caduca) {
@@ -176,4 +197,4 @@ const recuperaciones = {
   limpiar: () => q('DELETE FROM recuperaciones WHERE caduca <= ?').run(new Date(Date.now() - 7 * 86400e3).toISOString()),
 };
 
-module.exports = { abrir, cuentas, usuarios, sesiones, cierres, eventos, recuperaciones, transaccion };
+module.exports = { abrir, cuentas, usuarios, sesiones, cierres, eventos, recuperaciones, etiquetas, transaccion };

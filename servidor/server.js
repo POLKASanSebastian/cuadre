@@ -13,6 +13,7 @@ const DIAS_SESION = 60;
 const COOKIE = 'cuadre_s';
 const DEN = [50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 100, 200, 500];
 const ZONA = process.env.ZONA_HORARIA || 'Europe/Madrid';
+const CONCEPTOS = { adelanto: 'Adelanto', horas: 'Horas', otro: 'Otro' }; // salidas de caja al personal
 
 const token = () => crypto.randomBytes(24).toString('base64url');
 const huella = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
@@ -238,7 +239,16 @@ function crearApp() {
     const dias = (Date.parse(hoy) - Date.parse(fecha)) / 86400e3;
     if (!Number.isFinite(dias) || dias < 0 || dias > 7 || new Date(fecha + 'T00:00:00Z').toISOString().slice(0, 10) !== fecha) return res.status(400).json({ error: 'Solo se puede cerrar hoy o uno de los últimos 7 días.' });
     const gastos = (Array.isArray(b.gastos) ? b.gastos : []).slice(0, 60)
-      .map((g) => ({ tipo: ['prov', 'rrhh', 'otro'].includes(g?.tipo) ? g.tipo : 'otro', quien: texto(g?.quien, 60) || 'Gasto', imp: r2(Math.max(0, num(g?.imp))), nota: texto(g?.nota, 120) }))
+      .map((g) => {
+        const tipo = ['prov', 'rrhh', 'otro'].includes(g?.tipo) ? g.tipo : 'otro';
+        const x = { tipo, quien: texto(g?.quien, 60) || 'Gasto', imp: r2(Math.max(0, num(g?.imp))), nota: texto(g?.nota, 120) };
+        if (tipo === 'rrhh') {
+          x.concepto = CONCEPTOS[g?.concepto] ? g.concepto : 'otro';
+          const h = r2(num(g?.horas));
+          if (x.concepto === 'horas' && h > 0 && h < 200) x.horas = h;
+        }
+        return x;
+      })
       .filter((g) => g.imp > 0);
     const recuento = {};
     for (const v of DEN) {
@@ -272,6 +282,21 @@ function crearApp() {
       const p = (porPersona[f.quien] ||= { quien: f.quien, cierres: 0, descuadre: 0, cuadrados: 0 });
       p.cierres++; p.descuadre = r2(p.descuadre + f.descuadre); if (Math.abs(f.descuadre) < 0.01) p.cuadrados++;
     }
+    // Lo que ha salido de caja en el mes: por proveedor y por trabajador (adelantos y horas para la nómina)
+    const porProveedor = {}, porTrabajador = {};
+    let otros = 0;
+    for (const f of filas) for (const g of f.gastos) {
+      const k = String(g.quien).trim();
+      if (g.tipo === 'prov') { const p = (porProveedor[k.toLowerCase()] ||= { quien: k, veces: 0, total: 0 }); p.veces++; p.total = r2(p.total + g.imp); }
+      else if (g.tipo === 'rrhh') {
+        const p = (porTrabajador[k.toLowerCase()] ||= { quien: k, adelantos: 0, horas: 0, horasImporte: 0, otros: 0, total: 0 });
+        if (g.concepto === 'adelanto') p.adelantos = r2(p.adelantos + g.imp);
+        else if (g.concepto === 'horas') { p.horasImporte = r2(p.horasImporte + g.imp); p.horas = r2(p.horas + (g.horas || 0)); }
+        else p.otros = r2(p.otros + g.imp);
+        p.total = r2(p.total + g.imp);
+      } else otros = r2(otros + g.imp);
+    }
+    const ordenar = (o) => Object.values(o).sort((a, b) => b.total - a.total);
     res.json({
       mes, cierres: filas,
       resumen: {
@@ -282,7 +307,23 @@ function crearApp() {
         cuadrados: filas.filter((f) => Math.abs(f.descuadre) < 0.01).length,
       },
       porPersona: Object.values(porPersona),
+      porProveedor: ordenar(porProveedor), porTrabajador: ordenar(porTrabajador), otros,
     });
+  });
+
+  /* ---------- proveedores y equipo del bar (para apuntar gastos con un toque) ---------- */
+  app.get('/api/etiquetas', necesitaSesion, (req, res) => res.json({ etiquetas: datos.etiquetas.listar(req.c.id) }));
+  app.post('/api/etiquetas', necesitaSesion, (req, res) => {
+    const tipo = req.body?.tipo, nombre = texto(req.body?.nombre, 60);
+    if (!['prov', 'rrhh'].includes(tipo)) return res.status(400).json({ error: 'Elige si es un proveedor o alguien del equipo.' });
+    if (!nombre) return res.status(400).json({ error: tipo === 'prov' ? 'Pon el nombre del proveedor.' : 'Pon el nombre de la persona.' });
+    if (datos.etiquetas.cuantas(req.c.id) >= 200) return res.status(400).json({ error: 'Ya tienes 200 en la lista. Quita alguno antes.' });
+    const id = datos.etiquetas.crear(req.c.id, tipo, nombre);
+    res.json({ ok: true, id, etiquetas: datos.etiquetas.listar(req.c.id) });
+  });
+  app.post('/api/etiquetas/:id/quitar', necesitaSesion, (req, res) => {
+    if (!datos.etiquetas.archivar(req.c.id, Number(req.params.id))) return res.status(404).json({ error: 'No existe.' });
+    res.json({ ok: true, etiquetas: datos.etiquetas.listar(req.c.id) });
   });
 
   /* ---------- cobro ---------- */

@@ -250,3 +250,35 @@ test('«He olvidado la contraseña»: correo con enlace de un solo uso, sin deci
   assert.strictEqual((await cliente()('/api/entrar', { email: 'olvido@bartono.es', clave: alta.clave })).status, 401);
   assert.strictEqual((await cliente()('/api/entrar', { email: 'olvido@bartono.es', clave: 'otra-clave-buena' })).status, 200);
 });
+
+test('Proveedores y equipo: lista propia de cada bar y control del mes por proveedor y por persona', async () => {
+  const a = cliente(), b = cliente();
+  assert.strictEqual((await a('/api/alta', { ...ALTA, email: 'eti-a@bartono.es', bar: 'Bar A' })).status, 200);
+  assert.strictEqual((await b('/api/alta', { ...ALTA, email: 'eti-b@bartono.es', bar: 'Bar B' })).status, 200);
+  assert.strictEqual((await a('/api/etiquetas', { tipo: 'prov', nombre: 'Panadería Ezeiza' })).status, 200);
+  await a('/api/etiquetas', { tipo: 'prov', nombre: 'panadería ezeiza' }); // repetido: no se duplica
+  const r = await a('/api/etiquetas', { tipo: 'rrhh', nombre: 'Ainhoa' });
+  assert.deepStrictEqual(r.j.etiquetas.map((e) => e.tipo + ':' + e.nombre), ['prov:Panadería Ezeiza', 'rrhh:Ainhoa']);
+  assert.strictEqual((await a('/api/etiquetas', { tipo: 'otro', nombre: 'x' })).status, 400);
+  // el otro bar no ve ni quita lo de este
+  assert.strictEqual((await b('/api/etiquetas')).j.etiquetas.length, 0);
+  const idA = r.j.etiquetas.find((e) => e.tipo === 'rrhh').id;
+  assert.strictEqual((await b('/api/etiquetas/' + idA + '/quitar', {})).status, 404);
+
+  const yo = (await a('/api/yo')).j;
+  const c = await a('/api/cierres', { fecha: yo.hoy, fondo: 100, zTotal: 500, zTarjeta: 200, recuento: { 50: 6 },
+    gastos: [
+      { tipo: 'prov', quien: 'Panadería Ezeiza', imp: 40 },
+      { tipo: 'rrhh', quien: 'Ainhoa', concepto: 'adelanto', imp: 50 },
+      { tipo: 'rrhh', quien: 'Ainhoa', concepto: 'horas', horas: 3, imp: 36 },
+      { tipo: 'otro', quien: 'Farmacia', imp: 4 },
+    ] });
+  assert.strictEqual(c.status, 200);
+  const m = (await a('/api/cierres?mes=' + yo.hoy.slice(0, 7))).j;
+  assert.deepStrictEqual(m.porProveedor, [{ quien: 'Panadería Ezeiza', veces: 1, total: 40 }]);
+  assert.deepStrictEqual(m.porTrabajador, [{ quien: 'Ainhoa', adelantos: 50, horas: 3, horasImporte: 36, otros: 0, total: 86 }]);
+  assert.strictEqual(m.otros, 4);
+  // quitar de la lista no borra lo apuntado
+  assert.strictEqual((await a('/api/etiquetas/' + idA + '/quitar', {})).status, 200);
+  assert.strictEqual((await a('/api/cierres?mes=' + yo.hoy.slice(0, 7))).j.porTrabajador.length, 1);
+});
