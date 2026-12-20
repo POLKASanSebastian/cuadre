@@ -31,13 +31,27 @@
 
  <div class="card">
   <h3><span class="paso-n">2</span>Lo que ha salido de caja</h3>
-  <p class="hint">Pan, hielo, un adelanto… Lo que pagaste en efectivo.</p>
+  <p class="hint">Lo que pagaste en efectivo de la caja.</p>
   <div id="gastos"></div>
-  <form class="fila-g" id="f-gasto">
-   <select id="g-tipo" aria-label="Tipo"><option value="prov">Proveedor</option><option value="rrhh">Personal</option><option value="otro">Otro</option></select>
-   <input id="g-quien" placeholder="Panadería" aria-label="A quién">
-   <input id="g-imp" inputmode="decimal" placeholder="€" aria-label="Importe">
-   <button class="btn sec chico" type="submit" style="grid-column:1/-1">Añadir gasto</button>
+  <div class="seg" id="g-seg" role="group" aria-label="Tipo de salida">
+   <button type="button" data-t="prov" aria-pressed="true">Proveedores</button>
+   <button type="button" data-t="rrhh" aria-pressed="false">Personal</button>
+   <button type="button" data-t="otro" aria-pressed="false">Otro</button>
+  </div>
+  <form id="f-gasto" novalidate>
+   <div class="etis" id="g-etis"></div>
+   <div class="alta-eti" id="g-nueva" hidden><input id="g-nueva-n" autocomplete="off" aria-label="Nombre"><button class="btn chico" type="button" id="g-nueva-ok">Guardar</button></div>
+   <div class="seg dosb" id="g-conc" role="group" aria-label="Concepto" hidden>
+    <button type="button" data-c="adelanto" aria-pressed="true">Adelanto</button>
+    <button type="button" data-c="horas" aria-pressed="false">Horas</button>
+    <button type="button" data-c="otro" aria-pressed="false">Otro</button>
+   </div>
+   <input id="g-otro" placeholder="¿Qué es? (ej.: farmacia, parking)" aria-label="Qué es" hidden style="margin-bottom:8px">
+   <div class="fila-imp una" id="g-fila">
+    <input id="g-horas" inputmode="decimal" placeholder="Nº de horas" aria-label="Número de horas" hidden>
+    <input id="g-imp" inputmode="decimal" placeholder="Importe €" aria-label="Importe">
+   </div>
+   <button class="btn sec" type="submit" style="margin-top:10px">Apuntar salida</button>
   </form>
  </div>
 
@@ -73,6 +87,8 @@
   <div class="res" id="mes-res" style="margin-top:10px"></div>
  </div>
  <div class="card"><h3>Por quién cierra</h3><table><thead><tr><th>Quién</th><th class="n">Cierres</th><th class="n">Cuadrados</th><th class="n">Descuadre</th></tr></thead><tbody id="mes-p"></tbody></table></div>
+ <div class="card"><h3>Pagos a proveedores</h3><table><thead><tr><th>Proveedor</th><th class="n">Veces</th><th class="n">Total</th></tr></thead><tbody id="mes-prov"></tbody></table></div>
+ <div class="card"><h3>Personal: adelantos y horas</h3><table><thead><tr><th>Persona</th><th class="n">Adelantos</th><th class="n">Horas</th><th class="n">Total</th></tr></thead><tbody id="mes-rrhh"></tbody></table></div>
  <div class="card"><h3>Día a día</h3><table><thead><tr><th>Día</th><th>Quién</th><th class="n">Ventas</th><th class="n">Gastos</th><th class="n">Descuadre</th></tr></thead><tbody id="mes-d"></tbody></table></div>
 </section>
 
@@ -86,6 +102,8 @@
    <div class="plan dest"><span>Anual · 2 meses gratis</span><b>99 €</b><span class="hint">al año</span><button class="btn" data-plan="ano" type="button">Pagar anual</button></div>
   </div>
  </div>
+ <div class="card"><h3>Tus proveedores</h3><p class="hint">Salen al apuntar lo que sale de caja. Toca la × para quitar uno.</p><div class="lista-eti" id="cu-prov"></div><div class="alta-eti"><input id="cu-prov-n" placeholder="Ej.: Panadería Ezeiza" aria-label="Nuevo proveedor"><button class="btn chico" type="button" data-alta="prov">Añadir</button></div></div>
+ <div class="card"><h3>Tu equipo</h3><p class="hint">Para apuntar adelantos y horas pagadas en efectivo.</p><div class="lista-eti" id="cu-rrhh"></div><div class="alta-eti"><input id="cu-rrhh-n" placeholder="Ej.: Ainhoa" aria-label="Nueva persona"><button class="btn chico" type="button" data-alta="rrhh">Añadir</button></div></div>
  <div class="card" id="cu-gestion" hidden><h3>Tu suscripción</h3><p class="hint">Cambia la tarjeta, descarga facturas o cancela.</p><button class="btn sec" id="portal" type="button">Gestionar pago y facturas</button></div>
 </section>
 
@@ -162,10 +180,51 @@ $('mic').addEventListener('click',()=>{
 
 /* ---------- gastos ---------- */
 const totG=()=>gastos.reduce((a,g)=>a+g.imp,0);
-const TIPO={prov:'Proveedor',rrhh:'Personal',otro:'Otro'};
-function drawGastos(){$('gastos').innerHTML=gastos.length?gastos.map((g,i)=>`<div class="gasto"><span>${esc(g.quien)}<em>${TIPO[g.tipo]}</em></span><b>${eur(g.imp)}</b><button class="x" type="button" data-i="${i}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">Hoy no ha salido nada.</p>'}
+const TIPO={prov:'Proveedor',rrhh:'Personal',otro:'Otro'},CONC={adelanto:'Adelanto',horas:'Horas',otro:'Otro'};
+let ETIS=[],gTipo='prov',gSel=null,gConc='adelanto';
+function drawGastos(){$('gastos').innerHTML=gastos.length?gastos.map((g,i)=>`<div class="gasto"><span>${esc(g.quien)}<em>${g.tipo==='rrhh'?'Personal · '+CONC[g.concepto]+(g.horas?' · '+String(g.horas).replace('.',',')+' h':''):TIPO[g.tipo]}</em></span><b>${eur(g.imp)}</b><button class="x" type="button" data-i="${i}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">Hoy no ha salido nada.</p>'}
 $('gastos').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;gastos.splice(+b.dataset.i,1);drawGastos();calc()});
-$('f-gasto').addEventListener('submit',e=>{e.preventDefault();const imp=num($('g-imp').value);if(imp<=0){toast('Pon el importe.');return}gastos.push({tipo:$('g-tipo').value,quien:$('g-quien').value.trim()||TIPO[$('g-tipo').value],imp});$('g-imp').value='';$('g-quien').value='';drawGastos();calc()});
+const pulsado=(cont,attr,val)=>cont.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===val));
+function drawForm(){
+ pulsado($('g-seg'),'t',gTipo);
+ const lista=ETIS.filter(e=>e.tipo===gTipo);
+ $('g-etis').hidden=gTipo==='otro';
+ $('g-etis').innerHTML=lista.map(e=>`<button type="button" class="eti" data-n="${esc(e.nombre)}" aria-pressed="${gSel===e.nombre}">${esc(e.nombre)}</button>`).join('')+`<button type="button" class="eti nueva" data-nueva="1">+ ${gTipo==='prov'?'Nuevo proveedor':'Nueva persona'}</button>`;
+ $('g-nueva-n').placeholder=gTipo==='prov'?'Nombre del proveedor':'Nombre de la persona';
+ $('g-conc').hidden=gTipo!=='rrhh';pulsado($('g-conc'),'c',gConc);
+ $('g-otro').hidden=gTipo!=='otro';
+ const horas=gTipo==='rrhh'&&gConc==='horas';$('g-horas').hidden=!horas;$('g-fila').classList.toggle('una',!horas);
+}
+$('g-seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gTipo=b.dataset.t;gSel=null;$('g-nueva').hidden=true;drawForm()});
+$('g-conc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gConc=b.dataset.c;drawForm()});
+$('g-etis').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.nueva){$('g-nueva').hidden=false;$('g-nueva-n').value='';$('g-nueva-n').focus();return}
+ gSel=gSel===b.dataset.n?null:b.dataset.n;drawForm();if(gSel)$(gTipo==='rrhh'&&gConc==='horas'?'g-horas':'g-imp').focus()});
+async function altaEti(tipo,nombre){const j=await api('/api/etiquetas',{tipo,nombre});ETIS=j.etiquetas;drawForm();drawCuentaEtis()}
+$('g-nueva-ok').addEventListener('click',async()=>{const n=$('g-nueva-n').value.trim();if(!n){$('g-nueva-n').focus();return}
+ try{await altaEti(gTipo,n);gSel=(ETIS.find(e=>e.tipo===gTipo&&e.nombre.toLowerCase()===n.toLowerCase())||{}).nombre||n;$('g-nueva').hidden=true;drawForm();$('g-imp').focus()}catch(x){toast(x.message)}});
+$('g-nueva-n').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('g-nueva-ok').click()}});
+$('f-gasto').addEventListener('submit',e=>{e.preventDefault();
+ const imp=num($('g-imp').value);
+ let quien;
+ if(gTipo==='otro'){quien=$('g-otro').value.trim()||'Otro'}
+ else{if(!gSel){toast(gTipo==='prov'?'Elige el proveedor o añade uno nuevo.':'Elige la persona o añade una nueva.');return}quien=gSel}
+ if(imp<=0){toast('Pon el importe.');$('g-imp').focus();return}
+ const g={tipo:gTipo,quien,imp};
+ if(gTipo==='rrhh'){g.concepto=gConc;const h=num($('g-horas').value);if(gConc==='horas'&&h>0)g.horas=h}
+ gastos.push(g);$('g-imp').value='';$('g-horas').value='';$('g-otro').value='';gSel=null;drawForm();drawGastos();calc()});
+async function cargarEtis(){try{ETIS=(await api('/api/etiquetas')).etiquetas}catch{ETIS=[]}drawForm();drawCuentaEtis()}
+function drawCuentaEtis(){
+ for(const t of ['prov','rrhh']){const l=ETIS.filter(e=>e.tipo===t);
+  $('cu-'+t).innerHTML=l.length?l.map(e=>`<div><span>${esc(e.nombre)}</span><button class="x" type="button" data-quitar="${e.id}" aria-label="Quitar ${esc(e.nombre)}">×</button></div>`).join(''):`<p class="hint">${t==='prov'?'Aún no hay proveedores.':'Aún no hay nadie.'}</p>`}
+}
+document.getElementById('v-cuenta').addEventListener('click',async e=>{
+ const q=e.target.closest('[data-quitar]'),a=e.target.closest('[data-alta]');
+ try{
+  if(q){ETIS=(await api('/api/etiquetas/'+q.dataset.quitar+'/quitar',{})).etiquetas;drawCuentaEtis();drawForm();toast('Quitado')}
+  if(a){const inp=$('cu-'+a.dataset.alta+'-n'),n=inp.value.trim();if(!n){inp.focus();return}await altaEti(a.dataset.alta,n);inp.value='';toast('Añadido')}
+ }catch(x){toast(x.message)}
+});
 
 /* ---------- cálculo ---------- */
 function calc(){
@@ -202,6 +261,8 @@ async function cargarMes(){
  const s=j.resumen;const cls=x=>Math.abs(x)<0.01?'':x<0?'menos':'mas';const sig=x=>(x<0?'− ':x>0?'+ ':'')+eur(Math.abs(x));
  $('mes-res').innerHTML=`<div><small>Cierres</small><b>${s.cierres}</b></div><div><small>Cuadrados</small><b>${s.cuadrados}</b></div><div><small>Descuadre del mes</small><b class="${cls(s.descuadre)}">${sig(s.descuadre)}</b></div><div><small>Salidas de caja</small><b>${eur(s.gastos)}</b></div>`;
  $('mes-p').innerHTML=j.porPersona.length?j.porPersona.map(p=>`<tr><td>${esc(p.quien)}</td><td class="n">${p.cierres}</td><td class="n">${p.cuadrados}</td><td class="n ${cls(p.descuadre)}">${sig(p.descuadre)}</td></tr>`).join(''):'<tr><td colspan="4" class="hint">Aún no hay cierres este mes.</td></tr>';
+ $('mes-prov').innerHTML=j.porProveedor.length?j.porProveedor.map(p=>`<tr><td>${esc(p.quien)}</td><td class="n">${p.veces}</td><td class="n">${eur(p.total)}</td></tr>`).join(''):'<tr><td colspan="3" class="hint">Este mes no se ha pagado a proveedores en efectivo.</td></tr>';
+ $('mes-rrhh').innerHTML=j.porTrabajador.length?j.porTrabajador.map(p=>`<tr><td>${esc(p.quien)}${p.otros?`<small>Otros: ${eur(p.otros)}</small>`:''}</td><td class="n">${eur(p.adelantos)}</td><td class="n">${p.horasImporte?eur(p.horasImporte)+(p.horas?`<small>${String(p.horas).replace('.',',')} h</small>`:''):eur(0)}</td><td class="n"><b>${eur(p.total)}</b></td></tr>`).join(''):'<tr><td colspan="4" class="hint">Este mes no hay adelantos ni horas pagadas en efectivo.</td></tr>';
  $('mes-d').innerHTML=j.cierres.map(c=>`<tr><td>${c.fecha.slice(8)}/${c.fecha.slice(5,7)}</td><td>${esc(c.quien)}</td><td class="n">${eur(c.zTotal)}</td><td class="n">${eur(c.totalGastos)}</td><td class="n ${cls(c.descuadre)}">${sig(c.descuadre)}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">—</td></tr>';
 }
 $('mes').addEventListener('change',cargarMes);
@@ -232,7 +293,7 @@ async function cargarYo(){YO=await api('/api/yo');pintarCuenta()}
  $('fecha').value=YO.hoy;$('fecha').max=YO.hoy;$('mes').value=YO.hoy.slice(0,7);
  $('quien').value=YO.usuario.nombre;
  if(YO.fondoSugerido!=null){$('fondo').value=String(YO.fondoSugerido).replace('.',',');$('ffin').value=String(YO.fondoSugerido).replace('.',',')}
- drawDens();drawGastos();calc();
+ drawDens();drawGastos();calc();cargarEtis();
  const p=new URLSearchParams(location.search);
  if(p.get('bienvenida'))toast('¡Cuenta creada! Tienes 14 días gratis.');
  if(p.get('pago')==='ok'){toast('Pago hecho. ¡Gracias!');setTimeout(cargarYo,2500);ver('cuenta')}

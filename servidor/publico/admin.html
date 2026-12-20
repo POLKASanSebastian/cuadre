@@ -92,7 +92,7 @@ $('filas').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const id=b.parentElement.dataset.id,a=b.dataset.a;const c=TODAS.find(x=>String(x.id)===id);
  const cuerpo={accion:a};
  if(a==='nota'){const n=prompt('Nota sobre '+c.bar,c.nota||'');if(n===null)return;cuerpo.nota=n}
- if(a==='clave'){const n=prompt('Nueva contraseña para '+c.email+' (mínimo 8). Dásela por WhatsApp.');if(!n)return;cuerpo.clave=n}
+ if(a==='clave'){const n=prompt('Nueva contraseña para '+c.email+' (mínimo 8). Mándasela por email.');if(!n)return;cuerpo.clave=n}
  if(a==='cortesia')cuerpo.si=b.dataset.si==='1';
  if(a==='bloquear'&&!confirm('¿Cortar ya la prueba de '+c.bar+'? Tendrá que pagar para seguir.'))return;
  try{await api('/api/admin/cuentas/'+id,cuerpo);toast('Hecho');cargar()}catch(x){toast(x.message)}

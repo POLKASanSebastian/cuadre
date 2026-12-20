@@ -41,3 +41,14 @@ services:
         sync: false
       - key: STRIPE_PRECIO_ANO
         sync: false
+      # Correo para «He olvidado la contraseña» (SMTP: Brevo gratis, o el buzón del negocio)
+      - key: CORREO_SMTP_HOST
+        sync: false
+      - key: CORREO_SMTP_PUERTO
+        sync: false
+      - key: CORREO_USUARIO
+        sync: false
+      - key: CORREO_CLAVE
+        sync: false
+      - key: CORREO_DE
+        sync: false

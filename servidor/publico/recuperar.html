@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cambiar la contraseña · Cuadre</title>
+<link rel="stylesheet" href="/fuentes/fuentes.css">
+<link rel="stylesheet" href="/estilos.css">
+</head><body class="portada">
+<div class="persiana" aria-hidden="true"></div>
+<header class="top"><a class="marca" href="/"><i>€</i>Cuadre</a><a class="v" href="/alta">Crear cuenta</a></header>
+<main>
+ <div class="ticket">
+  <form id="f" novalidate>
+   <h1>¿Has olvidado la contraseña?</h1>
+   <p class="sub">Pon el email de tu cuenta y te mandamos un enlace para elegir otra.</p>
+   <label for="email">Email</label>
+   <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+   <p class="err" id="err" role="alert"></p>
+   <button class="btn" id="b" type="submit">Mandarme el enlace</button>
+   <p class="nota"><a href="/entrar">Volver a entrar</a></p>
+  </form>
+  <div id="ok" hidden>
+   <h1>Mira tu correo</h1>
+   <p class="sub">Si hay una cuenta con <b id="donde"></b>, te acaba de llegar un correo con el enlace. Vale una hora.</p>
+   <p class="nota">¿No llega? Mira en la carpeta de spam o <a href="/recuperar">pídelo otra vez</a>.</p>
+  </div>
+ </div>
+</main>
+<script>
+(function(){
+const f=document.getElementById('f'),b=document.getElementById('b'),err=document.getElementById('err');
+f.addEventListener('submit',async e=>{
+ e.preventDefault();err.style.display='none';
+ const email=f.email.value.trim();
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){err.textContent='Revisa el email.';err.style.display='block';return}
+ b.disabled=true;b.textContent='Mandando…';
+ try{
+  const r=await fetch('/api/recuperar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'No se ha podido mandar. Inténtalo otra vez.');
+  document.getElementById('donde').textContent=email;f.hidden=true;document.getElementById('ok').hidden=false;
+ }catch(x){b.disabled=false;b.textContent='Mandarme el enlace';err.textContent=x.message;err.style.display='block'}
+});
+})();
+</script>
+</body></html>
