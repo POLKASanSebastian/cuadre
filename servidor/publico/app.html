@@ -17,7 +17,10 @@
 
 <section class="vista" id="v-cierre">
  <div class="card">
-  <h3><span class="paso-n">1</span>La Z del día</h3>
+  <h3><span class="paso-n">1</span>Foto a la Z</h3>
+  <p class="hint">Saca una foto al cierre Z y se rellenan solos el total y la tarjeta.</p>
+  <label class="foto-btn" id="z-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><span id="z-btn-t">Hacer foto a la Z</span><input type="file" accept="image/*" capture="environment" id="z-file" hidden></label>
+  <div class="foto-res" id="z-res" hidden></div>
   <div class="dos">
    <div><label for="fecha">Día</label><input id="fecha" type="date"></div>
    <div><label for="quien">Quién cierra</label><input id="quien" autocomplete="off"></div>
@@ -30,8 +33,10 @@
  </div>
 
  <div class="card">
-  <h3><span class="paso-n">2</span>Lo que ha salido de caja</h3>
-  <p class="hint">Lo que pagaste en efectivo de la caja.</p>
+  <h3><span class="paso-n">2</span>Foto a los tickets</h3>
+  <p class="hint">Pan, hielo, un adelanto… Lo que pagaste en efectivo. Foto al ticket y se apunta solo, o apúntalo a mano abajo.</p>
+  <label class="foto-btn" id="t-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><span id="t-btn-t">Hacer foto a un ticket</span><input type="file" accept="image/*" capture="environment" id="t-file" hidden></label>
+  <p class="hint" id="t-msg" hidden></p>
   <div id="gastos"></div>
   <div class="seg" id="g-seg" role="group" aria-label="Tipo de salida">
    <button type="button" data-t="prov" aria-pressed="true">Proveedores</button>
@@ -182,7 +187,7 @@ $('mic').addEventListener('click',()=>{
 const totG=()=>gastos.reduce((a,g)=>a+g.imp,0);
 const TIPO={prov:'Proveedor',rrhh:'Personal',otro:'Otro'},CONC={adelanto:'Adelanto',horas:'Horas',otro:'Otro'};
 let ETIS=[],gTipo='prov',gSel=null,gConc='adelanto';
-function drawGastos(){$('gastos').innerHTML=gastos.length?gastos.map((g,i)=>`<div class="gasto"><span>${esc(g.quien)}<em>${g.tipo==='rrhh'?'Personal · '+CONC[g.concepto]+(g.horas?' · '+String(g.horas).replace('.',',')+' h':''):TIPO[g.tipo]}</em></span><b>${eur(g.imp)}</b><button class="x" type="button" data-i="${i}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">Hoy no ha salido nada.</p>'}
+function drawGastos(){$('gastos').innerHTML=gastos.length?gastos.map((g,i)=>`<div class="gasto${g.foto?' con-foto':''}">${g.foto?`<img class="mini" src="/api/fotos/${esc(g.foto)}" alt="">`:''}<span>${esc(g.quien)}<em>${g.tipo==='rrhh'?'Personal · '+CONC[g.concepto]+(g.horas?' · '+String(g.horas).replace('.',',')+' h':''):TIPO[g.tipo]}</em></span><b>${eur(g.imp)}</b><button class="x" type="button" data-i="${i}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">Hoy no ha salido nada.</p>'}
 $('gastos').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;gastos.splice(+b.dataset.i,1);drawGastos();calc()});
 const pulsado=(cont,attr,val)=>cont.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===val));
 function drawForm(){
@@ -210,7 +215,7 @@ $('f-gasto').addEventListener('submit',e=>{e.preventDefault();
  if(gTipo==='otro'){quien=$('g-otro').value.trim()||'Otro'}
  else{if(!gSel){toast(gTipo==='prov'?'Elige el proveedor o añade uno nuevo.':'Elige la persona o añade una nueva.');return}quien=gSel}
  if(imp<=0){toast('Pon el importe.');$('g-imp').focus();return}
- const g={tipo:gTipo,quien,imp};
+ const g={tipo:gTipo,quien,imp};if(pendienteFoto){g.foto=pendienteFoto;pendienteFoto=null;$('t-msg').hidden=true}
  if(gTipo==='rrhh'){g.concepto=gConc;const h=num($('g-horas').value);if(gConc==='horas'&&h>0)g.horas=h}
  gastos.push(g);$('g-imp').value='';$('g-horas').value='';$('g-otro').value='';gSel=null;drawForm();drawGastos();calc()});
 async function cargarEtis(){try{ETIS=(await api('/api/etiquetas')).etiquetas}catch{ETIS=[]}drawForm();drawCuentaEtis()}
@@ -225,6 +230,48 @@ document.getElementById('v-cuenta').addEventListener('click',async e=>{
   if(a){const inp=$('cu-'+a.dataset.alta+'-n'),n=inp.value.trim();if(!n){inp.focus();return}await altaEti(a.dataset.alta,n);inp.value='';toast('Añadido')}
  }catch(x){toast(x.message)}
 });
+
+/* ---------- fotos ---------- */
+let zFoto=null;
+// La foto se achica en el móvil antes de subirla (más rápido y gasta menos datos)
+function achicar(file,max=1600){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):ko(new Error('foto')),'image/jpeg',0.82);URL.revokeObjectURL(img.src)};img.onerror=()=>ko(new Error('No se ha podido abrir la foto.'));img.src=URL.createObjectURL(file)})}
+async function subir(tipo,file){
+ if(!YO.acceso.puede){ver('cuenta');throw new Error('Elige un plan para seguir.')}
+ const b=await achicar(file);
+ const r=await fetch('/api/fotos/'+tipo,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:b});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No se ha podido subir la foto.');return j;
+}
+const fmt=n=>Number(n).toFixed(2).replace('.',',');
+$('z-file').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ $('z-btn').classList.add('cargando');$('z-btn-t').textContent='Leyendo la Z…';
+ try{
+  const j=await subir('z',f);zFoto=j.foto;const l=j.lectura;
+  if(l){if(l.total!=null)$('zt').value=fmt(l.total);if(l.tarjeta!=null)$('zk').value=fmt(l.tarjeta);calc()}
+  $('z-res').hidden=false;
+  $('z-res').innerHTML=`<img class="mini" src="/api/fotos/${esc(j.foto)}" alt="Foto de la Z"><div>${l&&l.valido?`<b class="ok-t">✓ Leído de la foto</b><span>Total ${l.total!=null?eur(l.total):'—'} · Tarjeta ${l.tarjeta!=null?eur(l.tarjeta):'—'}</span>`:'<b>Foto guardada</b>'}${(j.motivo||l&&l.dudas)?`<span class="aviso-t">${esc(j.motivo||l.dudas)}</span>`:'<span>Revisa que los números coinciden.</span>'}</div>`;
+ }catch(x){toast(x.message)}
+ finally{$('z-btn').classList.remove('cargando');$('z-btn-t').textContent='Repetir la foto de la Z'}
+});
+$('t-file').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ $('t-btn').classList.add('cargando');$('t-btn-t').textContent='Leyendo el ticket…';$('t-msg').hidden=true;
+ try{
+  const j=await subir('ticket',f);const l=j.lectura;
+  if(l&&l.valido&&l.importe){
+   gastos.push({tipo:l.tipo||'prov',quien:l.proveedor||l.concepto||'Ticket',imp:l.importe,foto:j.foto,...(l.tipo==='rrhh'?{concepto:'adelanto'}:{})});drawGastos();calc();
+   // el proveedor leído queda en la lista del bar para la próxima vez
+   if(l.tipo==='prov'&&l.proveedor&&!ETIS.some(e=>e.tipo==='prov'&&e.nombre.toLowerCase()===l.proveedor.toLowerCase())){altaEti('prov',l.proveedor).catch(()=>{})}
+   toast('Apuntado: '+(l.proveedor||'ticket')+' · '+eur(l.importe));
+   if(l.dudas){$('t-msg').textContent=l.dudas;$('t-msg').hidden=false}
+  }else{
+   pendienteFoto=j.foto;$('t-msg').textContent=(j.motivo||'No he leído el importe.')+' Apúntalo abajo con «Apuntar salida»: la foto se guarda con el gasto.';$('t-msg').hidden=false;
+   if(l&&l.importe)$('g-imp').value=fmt(l.importe);$('g-imp').focus();
+  }
+ }catch(x){toast(x.message)}
+ finally{$('t-btn').classList.remove('cargando');$('t-btn-t').textContent='Hacer foto a otro ticket'}
+});
+let pendienteFoto=null;
 
 /* ---------- cálculo ---------- */
 function calc(){
@@ -249,7 +296,7 @@ $('guardar').addEventListener('click',async()=>{
  const b=$('guardar');b.disabled=true;
  try{
   const rec={};DEN.forEach(v=>{if(cnt[v])rec[v]=cnt[v]});
-  const r=await api('/api/cierres',{fecha:$('fecha').value,quien:$('quien').value,fondo:num($('fondo').value),zTotal:num($('zt').value),zTarjeta:num($('zk').value),gastos,recuento:rec,fondoSiguiente:num($('ffin').value),nota:$('nota').value});
+  const r=await api('/api/cierres',{fecha:$('fecha').value,quien:$('quien').value,fondo:num($('fondo').value),zTotal:num($('zt').value),zTarjeta:num($('zk').value),gastos,recuento:rec,fondoSiguiente:num($('ffin').value),nota:$('nota').value,zFoto});
   toast(Math.abs(r.descuadre)<0.01?'Cierre guardado. Cuadra.':'Cierre guardado. '+(r.descuadre<0?'Faltan ':'Sobran ')+eur(Math.abs(r.descuadre)));
  }catch(e){if(e.pago){await cargarYo();ver('cuenta')}toast(e.message)}
  finally{b.disabled=false}

@@ -6,6 +6,7 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 
 let db = null;
+let dir = null; // carpeta de datos (las fotos van en dir/fotos)
 
 function abrir(fichero) {
   if (db) db.close();
@@ -82,7 +83,20 @@ function abrir(fichero) {
       usada TEXT
     );
     CREATE TABLE IF NOT EXISTS eventos_stripe (id TEXT PRIMARY KEY, recibido TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS fotos (
+      id TEXT PRIMARY KEY,
+      cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+      tipo TEXT NOT NULL,                 -- z | ticket
+      archivo TEXT NOT NULL,
+      tipo_mime TEXT NOT NULL,
+      lectura TEXT,                       -- lo que leyó la IA (JSON)
+      creada TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS lecturas_dia (cuenta_id INTEGER NOT NULL, dia TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cuenta_id, dia));
   `);
+  // columnas nuevas, sin perder datos
+  for (const sql of ["ALTER TABLE cierres ADD COLUMN z_foto TEXT"]) { try { db.exec(sql); } catch {} }
+  dir = fichero === ':memory:' ? require('os').tmpdir() + '/cuadre-pruebas-' + process.pid : path.dirname(fichero);
   return db;
 }
 
@@ -144,19 +158,34 @@ const sesiones = {
 const cierres = {
   guardar(c) {
     q(`INSERT INTO cierres (cuenta_id, usuario_id, fecha, quien, fondo, z_total, z_tarjeta, gastos, recuento,
-        total_gastos, esperado, contado, descuadre, fondo_siguiente, nota, guardado)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        total_gastos, esperado, contado, descuadre, fondo_siguiente, nota, guardado, z_foto)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT (cuenta_id, fecha) DO UPDATE SET usuario_id=excluded.usuario_id, quien=excluded.quien,
         fondo=excluded.fondo, z_total=excluded.z_total, z_tarjeta=excluded.z_tarjeta, gastos=excluded.gastos,
         recuento=excluded.recuento, total_gastos=excluded.total_gastos, esperado=excluded.esperado,
         contado=excluded.contado, descuadre=excluded.descuadre, fondo_siguiente=excluded.fondo_siguiente,
-        nota=excluded.nota, guardado=excluded.guardado`)
+        nota=excluded.nota, guardado=excluded.guardado, z_foto=excluded.z_foto`)
       .run(c.cuentaId, c.usuarioId, c.fecha, c.quien, c.fondo, c.zTotal, c.zTarjeta, JSON.stringify(c.gastos),
-        JSON.stringify(c.recuento), c.totalGastos, c.esperado, c.contado, c.descuadre, c.fondoSiguiente, c.nota || null, ahora());
+        JSON.stringify(c.recuento), c.totalGastos, c.esperado, c.contado, c.descuadre, c.fondoSiguiente, c.nota || null, ahora(), c.zFoto || null);
   },
   delMes: (cuentaId, mes) => q("SELECT * FROM cierres WHERE cuenta_id = ? AND substr(fecha,1,7) = ? ORDER BY fecha").all(cuentaId, mes),
   ver: (cuentaId, fecha) => q('SELECT * FROM cierres WHERE cuenta_id = ? AND fecha = ?').get(cuentaId, fecha),
   ultimo: (cuentaId) => q('SELECT * FROM cierres WHERE cuenta_id = ? ORDER BY fecha DESC LIMIT 1').get(cuentaId),
+};
+
+const fotos = {
+  carpeta: () => path.join(dir, 'fotos'),
+  guardar: ({ id, cuentaId, tipo, archivo, mime }) => q('INSERT INTO fotos (id, cuenta_id, tipo, archivo, tipo_mime, creada) VALUES (?,?,?,?,?,?)').run(id, cuentaId, tipo, archivo, mime, ahora()),
+  ponerLectura: (id, l) => q('UPDATE fotos SET lectura = ? WHERE id = ?').run(JSON.stringify(l), id),
+  ver: (cuentaId, id) => q('SELECT * FROM fotos WHERE cuenta_id = ? AND id = ?').get(cuentaId, id),
+};
+
+const lecturas = {
+  // suma una lectura del día y devuelve cuántas lleva
+  sumar(cuentaId, dia) {
+    q('INSERT INTO lecturas_dia (cuenta_id, dia, n) VALUES (?,?,1) ON CONFLICT (cuenta_id, dia) DO UPDATE SET n = n + 1').run(cuentaId, dia);
+    return q('SELECT n FROM lecturas_dia WHERE cuenta_id = ? AND dia = ?').get(cuentaId, dia).n;
+  },
 };
 
 const eventos = {
@@ -197,4 +226,4 @@ const recuperaciones = {
   limpiar: () => q('DELETE FROM recuperaciones WHERE caduca <= ?').run(new Date(Date.now() - 7 * 86400e3).toISOString()),
 };
 
-module.exports = { abrir, cuentas, usuarios, sesiones, cierres, eventos, recuperaciones, etiquetas, transaccion };
+module.exports = { abrir, cuentas, usuarios, sesiones, cierres, eventos, recuperaciones, etiquetas, fotos, lecturas, transaccion };

@@ -7,6 +7,8 @@ const express = require('express');
 const datos = require('./datos');
 const stripe = require('./stripe');
 const correo = require('./correo');
+const lector = require('./lector');
+const fs = require('fs');
 
 const DIAS_PRUEBA = Number(process.env.DIAS_PRUEBA) || 14;
 const DIAS_SESION = 60;
@@ -227,6 +229,7 @@ function crearApp() {
       bar: req.c.bar,
       acceso: acceso(req.c),
       pagoDisponible: stripe.configurado(),
+      lecturaFotos: lector.disponible(),
       hoy: hoyISO(),
       fondoSugerido: ultimo ? ultimo.fondo_siguiente : null,
     });
@@ -242,6 +245,7 @@ function crearApp() {
       .map((g) => {
         const tipo = ['prov', 'rrhh', 'otro'].includes(g?.tipo) ? g.tipo : 'otro';
         const x = { tipo, quien: texto(g?.quien, 60) || 'Gasto', imp: r2(Math.max(0, num(g?.imp))), nota: texto(g?.nota, 120) };
+        if (g?.foto && datos.fotos.ver(req.c.id, String(g.foto))) x.foto = String(g.foto);
         if (tipo === 'rrhh') {
           x.concepto = CONCEPTOS[g?.concepto] ? g.concepto : 'otro';
           const h = r2(num(g?.horas));
@@ -265,6 +269,7 @@ function crearApp() {
       cuentaId: req.c.id, usuarioId: req.u.id, fecha, quien: texto(b.quien, 60) || req.u.nombre,
       fondo, zTotal, zTarjeta, gastos, recuento, totalGastos, esperado, contado, descuadre,
       fondoSiguiente: r2(Math.max(0, num(b.fondoSiguiente))), nota: texto(b.nota, 300),
+      zFoto: b.zFoto && datos.fotos.ver(req.c.id, String(b.zFoto)) ? String(b.zFoto) : null,
     };
     datos.cierres.guardar(c);
     res.json({ ok: true, fecha, esperado, contado, descuadre, totalGastos, retirar: r2(Math.max(0, contado - c.fondoSiguiente)) });
@@ -275,7 +280,7 @@ function crearApp() {
     const filas = datos.cierres.delMes(req.c.id, mes).map((f) => ({
       fecha: f.fecha, quien: f.quien, fondo: f.fondo, zTotal: f.z_total, zTarjeta: f.z_tarjeta,
       gastos: JSON.parse(f.gastos), totalGastos: f.total_gastos, esperado: f.esperado, contado: f.contado,
-      descuadre: f.descuadre, nota: f.nota,
+      descuadre: f.descuadre, nota: f.nota, zFoto: f.z_foto || null,
     }));
     const porPersona = {};
     for (const f of filas) {
@@ -324,6 +329,44 @@ function crearApp() {
   app.post('/api/etiquetas/:id/quitar', necesitaSesion, (req, res) => {
     if (!datos.etiquetas.archivar(req.c.id, Number(req.params.id))) return res.status(404).json({ error: 'No existe.' });
     res.json({ ok: true, etiquetas: datos.etiquetas.listar(req.c.id) });
+  });
+
+  /* ---------- fotos: la Z y los tickets ---------- */
+  const MAX_LECTURAS_DIA = Number(process.env.MAX_LECTURAS_DIA) || 80;
+  const tipoImagen = (b) => {
+    if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+    if (b.length > 8 && b.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+    if (b.length > 12 && b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') return 'image/webp';
+    return null;
+  };
+  app.post('/api/fotos/:tipo', necesitaSesion, necesitaAcceso, express.raw({ type: () => true, limit: '8mb' }), async (req, res) => {
+    const tipo = req.params.tipo === 'z' ? 'z' : req.params.tipo === 'ticket' ? 'ticket' : null;
+    if (!tipo) return res.status(404).json({ error: 'No existe.' });
+    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const mime = tipoImagen(buf);
+    if (!mime) return res.status(400).json({ error: 'Eso no parece una foto. Prueba otra vez.' });
+    const id = crypto.randomBytes(12).toString('base64url');
+    const carpeta = path.join(datos.fotos.carpeta(), String(req.c.id));
+    fs.mkdirSync(carpeta, { recursive: true });
+    const archivo = id + (mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg');
+    fs.writeFileSync(path.join(carpeta, archivo), buf);
+    datos.fotos.guardar({ id, cuentaId: req.c.id, tipo, archivo, mime });
+    if (!lector.disponible()) return res.json({ foto: id, lectura: null, motivo: 'La lectura automática aún no está activada. Escribe los números a mano.' });
+    if (datos.lecturas.sumar(req.c.id, hoyISO()) > MAX_LECTURAS_DIA) return res.json({ foto: id, lectura: null, motivo: 'Has llegado al máximo de fotos leídas de hoy. Escribe los números a mano.' });
+    try {
+      const l = await lector.leer(tipo, buf.toString('base64'), mime);
+      datos.fotos.ponerLectura(id, l);
+      res.json({ foto: id, lectura: l, motivo: l.valido ? null : (tipo === 'z' ? 'No parece una Z. Revisa los números.' : 'No parece un ticket. Revisa los datos.') });
+    } catch (e) {
+      console.error('lectura', tipo, e.message);
+      res.json({ foto: id, lectura: null, motivo: 'No he podido leer la foto. Escribe los números a mano.' });
+    }
+  });
+  app.get('/api/fotos/:id', necesitaSesion, (req, res) => {
+    const f = datos.fotos.ver(req.c.id, String(req.params.id));
+    if (!f) return res.status(404).json({ error: 'No existe.' });
+    res.set('Cache-Control', 'private, max-age=86400');
+    res.type(f.tipo_mime).sendFile(path.join(datos.fotos.carpeta(), String(req.c.id), f.archivo));
   });
 
   /* ---------- cobro ---------- */
