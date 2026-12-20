@@ -7,6 +7,7 @@ const datos = require('../datos');
 const stripe = require('../stripe');
 
 process.env.ADMIN_PASSWORD = 'admin-de-prueba-123';
+process.env.CORREO_PRUEBA = '1';
 process.env.STRIPE_SECRET_KEY = 'sk_test_x';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_prueba';
 process.env.STRIPE_PRECIO_MES = 'price_mes';
@@ -211,4 +212,41 @@ test('un bar no ve los cierres de otro y la web no deja bajar ficheros del servi
   }
   assert.equal((await c('/')).status, 200);
   assert.equal((await c('/tono.jpg')).status, 200);
+});
+
+test('«He olvidado la contraseña»: correo con enlace de un solo uso, sin decir si el email existe', async () => {
+  const correo = require('../correo');
+  const nuevo = cliente();
+  const alta = { ...ALTA, email: 'olvido@bartono.es', bar: 'Bar Olvido' };
+  assert.strictEqual((await nuevo('/api/alta', alta)).status, 200);
+  const antes = correo.enviados.length;
+
+  // un email que no existe responde igual y no manda nada
+  const otro = cliente();
+  const r0 = await otro('/api/recuperar', { email: 'nadie@bartono.es' });
+  assert.strictEqual(r0.status, 200);
+  assert.strictEqual(correo.enviados.length, antes);
+
+  const anon = cliente();
+  const r1 = await anon('/api/recuperar', { email: 'OLVIDO@bartono.es' });
+  assert.strictEqual(r1.status, 200);
+  assert.strictEqual(correo.enviados.length, antes + 1);
+  const c = correo.enviados.at(-1);
+  assert.strictEqual(c.para, 'olvido@bartono.es');
+  const t = c.texto.match(/nueva-clave\?t=([\w-]+)/)[1];
+
+  assert.strictEqual((await anon('/api/nueva-clave?t=' + t)).j.valido, true);
+  assert.strictEqual((await anon('/api/nueva-clave', { t, clave: 'corta' })).status, 400);
+  const ok = await anon('/api/nueva-clave', { t, clave: 'otra-clave-buena' });
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual((await anon('/api/yo')).status, 200, 'entra solo tras cambiarla');
+  // la sesión de antes queda cerrada
+  assert.strictEqual((await nuevo('/api/yo')).status, 401);
+  // el enlace no sirve dos veces
+  const dos = await cliente()('/api/nueva-clave', { t, clave: 'tercera-clave-1' });
+  assert.strictEqual(dos.status, 400);
+  assert.strictEqual(dos.j.caducado, true);
+  // con la nueva se entra; con la vieja no
+  assert.strictEqual((await cliente()('/api/entrar', { email: 'olvido@bartono.es', clave: alta.clave })).status, 401);
+  assert.strictEqual((await cliente()('/api/entrar', { email: 'olvido@bartono.es', clave: 'otra-clave-buena' })).status, 200);
 });

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Contraseña nueva · Cuadre</title>
+<link rel="stylesheet" href="/fuentes/fuentes.css">
+<link rel="stylesheet" href="/estilos.css">
+</head><body class="portada">
+<div class="persiana" aria-hidden="true"></div>
+<header class="top"><a class="marca" href="/"><i>€</i>Cuadre</a><a class="v" href="/alta">Crear cuenta</a></header>
+<main>
+ <div class="ticket">
+  <form id="f" novalidate>
+   <h1>Contraseña nueva</h1>
+   <p class="sub">Elige una que no uses en otro sitio.</p>
+   <label for="clave">Contraseña nueva</label>
+   <input id="clave" name="clave" type="password" autocomplete="new-password" minlength="8" required>
+   <p class="hint">Mínimo 8 caracteres.</p>
+   <label for="clave2">Repítela</label>
+   <input id="clave2" name="clave2" type="password" autocomplete="new-password" minlength="8" required>
+   <p class="err" id="err" role="alert"></p>
+   <button class="btn" id="b" type="submit">Guardar y entrar</button>
+  </form>
+  <div id="malo" hidden>
+   <h1>Este enlace ya no vale</h1>
+   <p class="sub">Caduca a la hora y solo sirve una vez.</p>
+   <a class="btn" href="/recuperar">Pedir otro enlace</a>
+  </div>
+ </div>
+</main>
+<script>
+(function(){
+const t=new URLSearchParams(location.search).get('t')||'';
+history.replaceState(null,'','/nueva-clave');
+const f=document.getElementById('f'),b=document.getElementById('b'),err=document.getElementById('err');
+const malo=()=>{f.hidden=true;document.getElementById('malo').hidden=false};
+if(!t)malo();else fetch('/api/nueva-clave?t='+encodeURIComponent(t)).then(r=>r.json()).then(j=>{if(!j.valido)malo()}).catch(()=>{});
+f.addEventListener('submit',async e=>{
+ e.preventDefault();err.style.display='none';
+ const c=f.clave.value,c2=f.clave2.value;
+ const mal=m=>{err.textContent=m;err.style.display='block'};
+ if(c.length<8)return mal('La contraseña tiene que tener al menos 8 caracteres.');
+ if(c!==c2)return mal('Las dos contraseñas no son iguales.');
+ b.disabled=true;b.textContent='Guardando…';
+ try{
+  const r=await fetch('/api/nueva-clave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t,clave:c})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(j.caducado)return malo();throw new Error(j.error||'No se ha podido guardar.')}
+  location.href='/app';
+ }catch(x){b.disabled=false;b.textContent='Guardar y entrar';mal(x.message)}
+});
+})();
+</script>
+</body></html>

@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const express = require('express');
 const datos = require('./datos');
 const stripe = require('./stripe');
+const correo = require('./correo');
 
 const DIAS_PRUEBA = Number(process.env.DIAS_PRUEBA) || 14;
 const DIAS_SESION = 60;
@@ -45,7 +46,7 @@ function apuntar(k) {
   const i = intentos.get(k);
   intentos.set(k, { n: i && Date.now() - i.t < 10 * 60e3 ? i.n + 1 : 1, t: Date.now() });
 }
-setInterval(() => { for (const [k, i] of intentos) if (Date.now() - i.t > 11 * 60e3) intentos.delete(k); datos.sesiones.limpiar(); }, 60e3).unref();
+setInterval(() => { for (const [k, i] of intentos) if (Date.now() - i.t > 11 * 60e3) intentos.delete(k); datos.sesiones.limpiar(); datos.recuperaciones.limpiar(); }, 60e3).unref();
 
 /* ---------- sesión ---------- */
 function leerCookie(req) {
@@ -126,7 +127,7 @@ function crearApp() {
 
   app.use(express.json({ limit: '200kb' }));
 
-  app.get('/api/salud', (req, res) => res.json({ ok: true, stripe: stripe.configurado() }));
+  app.get('/api/salud', (req, res) => res.json({ ok: true, stripe: stripe.configurado(), correo: correo.configurado() }));
 
   app.post('/api/alta', async (req, res) => {
     const b = req.body || {};
@@ -166,6 +167,48 @@ function crearApp() {
     }
     intentos.delete('e:' + email);
     abrirSesion(req, res, u.id);
+    res.json({ ok: true });
+  });
+
+  /* ---------- «He olvidado la contraseña» ---------- */
+  // Siempre la misma respuesta, exista o no la cuenta: así nadie puede averiguar qué emails están dados de alta.
+  const MINUTOS_ENLACE = 60;
+  app.post('/api/recuperar', async (req, res) => {
+    const email = texto(req.body?.email, 160).toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Revisa el email.' });
+    if (!correo.configurado()) return res.status(503).json({ error: 'Ahora mismo no podemos mandar el correo. Inténtalo dentro de un rato.' });
+    if (frenado('rip:' + req.ip, 10) || frenado('re:' + email, 3)) return res.status(429).json({ error: 'Ya te hemos mandado el correo. Espera 10 minutos antes de pedir otro.' });
+    apuntar('rip:' + req.ip); apuntar('re:' + email);
+    const u = datos.usuarios.porEmail(email);
+    if (u) {
+      const t = token();
+      datos.recuperaciones.crear(huella(t), u.id, new Date(Date.now() + MINUTOS_ENLACE * 60e3).toISOString());
+      const enlace = `${urlBase(req)}/nueva-clave?t=${t}`;
+      const asunto = 'Cambia tu contraseña de Cuadre';
+      const textoCorreo = `Hola ${u.nombre}:\n\nHas pedido cambiar la contraseña de Cuadre. Abre este enlace y elige una nueva:\n\n${enlace}\n\nEl enlace vale ${MINUTOS_ENLACE} minutos y solo una vez. Si no lo has pedido tú, no hagas nada: tu contraseña no cambia.\n\nCuadre`;
+      const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1E2A2C;max-width:480px">
+<p>Hola ${esc(u.nombre)}:</p><p>Has pedido cambiar la contraseña de Cuadre.</p>
+<p><a href="${esc(enlace)}" style="display:inline-block;background:#14636D;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Elegir contraseña nueva</a></p>
+<p style="color:#55676A;font-size:14px">El enlace vale ${MINUTOS_ENLACE} minutos y solo una vez. Si no lo has pedido tú, no hagas nada: tu contraseña no cambia.</p></div>`;
+      try { await correo.enviar({ para: u.email, asunto, texto: textoCorreo, html }); }
+      catch (e) { console.error('No se ha podido mandar el correo de la contraseña:', e.message); }
+    }
+    res.json({ ok: true });
+  });
+  app.get('/api/nueva-clave', (req, res) => res.json({ valido: !!datos.recuperaciones.ver(huella(texto(req.query.t, 100))) }));
+  app.post('/api/nueva-clave', async (req, res) => {
+    const t = texto(req.body?.t, 100), nueva = String(req.body?.clave ?? '');
+    if (frenado('nip:' + req.ip, 20)) return res.status(429).json({ error: 'Demasiados intentos. Espera 10 minutos.' });
+    const r = t && datos.recuperaciones.ver(huella(t));
+    if (!r) { apuntar('nip:' + req.ip); return res.status(400).json({ error: 'Este enlace ya no vale. Pide otro desde «¿Has olvidado la contraseña?».', caducado: true }); }
+    if (nueva.length < 8) return res.status(400).json({ error: 'La contraseña tiene que tener al menos 8 caracteres.' });
+    const h = await hashClave(nueva);
+    if (!datos.recuperaciones.ver(huella(t))) return res.status(400).json({ error: 'Este enlace ya no vale. Pide otro.', caducado: true });
+    datos.recuperaciones.usar(huella(t));
+    datos.usuarios.ponerClave(r.usuario_id, h);
+    datos.sesiones.deUsuario(r.usuario_id); // fuera de todos los móviles donde estaba dentro
+    abrirSesion(req, res, r.usuario_id);
     res.json({ ok: true });
   });
 
@@ -374,6 +417,8 @@ function crearApp() {
   app.get('/admin', (req, res) => { res.set('X-Robots-Tag', 'noindex'); res.sendFile(path.join(PUB, 'admin.html')); });
   app.get('/app', (req, res) => (quien(req) ? res.sendFile(path.join(PUB, 'app.html')) : res.redirect('/entrar')));
   app.get('/entrar', (req, res) => (quien(req) ? res.redirect('/app') : res.sendFile(path.join(PUB, 'entrar.html'))));
+  app.get('/recuperar', (req, res) => res.sendFile(path.join(PUB, 'recuperar.html')));
+  app.get('/nueva-clave', (req, res) => { res.set('Referrer-Policy', 'no-referrer'); res.sendFile(path.join(PUB, 'nueva-clave.html')); });
   app.get(['/alta', '/alta.html'], (req, res) => (quien(req) ? res.redirect('/app') : res.sendFile(path.join(PUB, 'alta.html'))));
   app.use(express.static(PUB, { index: false }));
   // la web de presentación (la misma que GitHub Pages), en la raíz

@@ -65,6 +65,13 @@ function abrir(fichero) {
       guardado TEXT NOT NULL,
       UNIQUE (cuenta_id, fecha)
     );
+    CREATE TABLE IF NOT EXISTS recuperaciones (
+      huella TEXT PRIMARY KEY,                     -- sha256 del enlace: el enlace en sí no se guarda
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      creada TEXT NOT NULL,
+      caduca TEXT NOT NULL,
+      usada TEXT
+    );
     CREATE TABLE IF NOT EXISTS eventos_stripe (id TEXT PRIMARY KEY, recibido TEXT NOT NULL);
   `);
   return db;
@@ -158,4 +165,15 @@ function transaccion(fn) {
   catch (e) { db.exec('ROLLBACK'); throw e; }
 }
 
-module.exports = { abrir, cuentas, usuarios, sesiones, cierres, eventos, transaccion };
+// «He olvidado la contraseña»: un enlace de un solo uso por correo. Solo vale el último que se pidió.
+const recuperaciones = {
+  crear(huella, usuarioId, caduca) {
+    q('DELETE FROM recuperaciones WHERE usuario_id = ? AND usada IS NULL').run(usuarioId);
+    q('INSERT INTO recuperaciones (huella, usuario_id, creada, caduca) VALUES (?,?,?,?)').run(huella, usuarioId, ahora(), caduca);
+  },
+  ver: (huella) => q('SELECT * FROM recuperaciones WHERE huella = ? AND usada IS NULL AND caduca > ?').get(huella, ahora()),
+  usar: (huella) => q('UPDATE recuperaciones SET usada = ? WHERE huella = ?').run(ahora(), huella),
+  limpiar: () => q('DELETE FROM recuperaciones WHERE caduca <= ?').run(new Date(Date.now() - 7 * 86400e3).toISOString()),
+};
+
+module.exports = { abrir, cuentas, usuarios, sesiones, cierres, eventos, recuperaciones, transaccion };

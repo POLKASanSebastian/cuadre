@@ -90,3 +90,4 @@ td.n,th.n{text-align:right}
 .chip.prueba{background:var(--warnbg);color:var(--warn)}.chip.activa,.chip.cortesia{background:var(--okbg);color:var(--ok)}.chip.mal{background:var(--badbg);color:var(--bad)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--title);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20;display:none}
 @media(max-width:480px){.dos,.planes{grid-template-columns:1fr}.fila-g{grid-template-columns:1fr 1fr}.fila-g input:last-child{grid-column:1/-1}}
+[hidden]{display:none!important}
